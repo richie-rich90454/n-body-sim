@@ -123,7 +123,7 @@ export class UIController {
         const countCtrl = sim
             .add(this.config, "particleCount", 1000, 20000, 500)
             .name("Particle Count")
-            .onChange(() => this.config.resetGalaxy());
+            .onFinishChange(() => this.config.resetGalaxy());
         this.addTooltip(
             countCtrl,
             "Number of star particles; changing this resets the simulation (default 6000)",
@@ -131,10 +131,10 @@ export class UIController {
         const seedCtrl = sim
             .add(this.config, "seed", 1, 99999, 1)
             .name("Random Seed")
-            .onChange(() => this.config.resetGalaxy());
+            .onFinishChange(() => this.config.resetGalaxy());
         this.addTooltip(
             seedCtrl,
-            "Seed for the deterministic galaxy initialisation; changing this resets the simulation (default 12345)",
+            "Seed for the deterministic galaxy initialization; changing this resets the simulation (default 12345)",
         );
     }
 }
