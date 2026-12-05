@@ -1,8 +1,16 @@
 // src/ui.ts
-import { explanations } from "./explanations";
-import { runMermaidDiagrams } from "./explanations";
+import { buildExplanations, runMermaidDiagrams } from "./explanations";
 
-export function injectExplanations() {
+type Explanations = Awaited<ReturnType<typeof buildExplanations>>;
+let explanationsPromise: Promise<Explanations> | null = null;
+let injected = false;
+
+export async function injectExplanations() {
+    explanationsPromise ??= buildExplanations();
+    const explanations = await explanationsPromise;
+    if (injected) return;
+    injected = true;
+
     const advancedEl = document.getElementById("explanation-advanced");
     const intermediateEl = document.getElementById("explanation-intermediate");
     const middleEl = document.getElementById("explanation-middle");
@@ -49,7 +57,11 @@ export function setupModalAndTabs() {
     const modal = document.getElementById("modal-overlay");
     const btn = document.getElementById("info-button");
     const close = document.getElementById("modal-close");
-    if (btn && modal) btn.addEventListener("click", () => modal.classList.add("active"));
+    if (btn && modal)
+        btn.addEventListener("click", async () => {
+            await injectExplanations();
+            modal.classList.add("active");
+        });
     if (close && modal) close.addEventListener("click", () => modal.classList.remove("active"));
     if (modal) {
         modal.addEventListener("click", (e) => {
