@@ -420,7 +420,7 @@ export class ParticleSystem {
             this.positionArray[posIdx + 1] = y;
             this.positionArray[posIdx + 2] = z;
 
-            if (i === 0 || (i === blackHoleIdx && data[base + 6] > 50000)) {
+            if (i === 0 || i === blackHoleIdx) {
                 this.colorArray[posIdx] = 0;
                 this.colorArray[posIdx + 1] = 0;
                 this.colorArray[posIdx + 2] = 0;
@@ -500,19 +500,15 @@ export class ParticleSystem {
 
     private updateBlackHoleSprite(data: Float32Array, pointSize: number, blackHoleIdx: number) {
         if (!this.blackHoleSprite) return;
-        if (blackHoleIdx < 0 || blackHoleIdx >= this.count) {
+        if (blackHoleIdx <= 0 || blackHoleIdx >= this.count) {
             this.blackHoleSprite.visible = false;
             return;
         }
         const base = blackHoleIdx * STRIDE;
-        if (data[base + 6] > 50000) {
-            this.blackHoleSprite.position.set(data[base], data[base + 1], data[base + 2]);
-            this.blackHoleSprite.visible = true;
-            const scale = pointSize * 12.0;
-            this.blackHoleSprite.scale.set(scale, scale, 1);
-        } else {
-            this.blackHoleSprite.visible = false;
-        }
+        this.blackHoleSprite.position.set(data[base], data[base + 1], data[base + 2]);
+        this.blackHoleSprite.visible = true;
+        const scale = pointSize * 12.0;
+        this.blackHoleSprite.scale.set(scale, scale, 1);
     }
 
     public getBlackHoleWorldPos(): Vector3 | null {
