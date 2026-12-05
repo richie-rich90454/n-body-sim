@@ -137,7 +137,7 @@ Without softening ($\varepsilon = 0$), the $r_{ij}^{-2}$ singularity produces ar
 
 `initializeGalaxy` builds a central nucleus of mass 20,000 surrounded by an exponential disk with a total mass of 50,000. Disk particles receive circular velocities from the combined nucleus and disk potential, plus seeded radial, tangential, and vertical velocity dispersion. The seeded `mulberry32` generator makes the initial state reproducible. After generation, the code subtracts the center-of-mass position and velocity so the galaxy does not drift across the scene.
 
-The nucleus is a normal gravitating particle; it is not pinned in place. The **Inject Black Hole** control promotes a particle in the dense inner disk, about one quarter of the galaxy radius from the center, to a supermassive black hole, zeroes its velocity, and restores any previous black hole to a normal stellar mass so only one black hole exists at a time.
+The nucleus is a normal gravitating particle; it is not pinned in place. The **Inject Black Hole** control promotes a random disk particle to a supermassive black hole, zeroes its velocity, and restores any previous black hole to a normal stellar mass so only one black hole exists at a time.
 
 ---
 
