@@ -9,7 +9,6 @@ import { showSharedArrayBufferNotice, updateEnergyDisplay, updateFPSDisplay } fr
 import { RotCurve } from "./visuals/RotCurve";
 
 const GALAXY_RADIUS = 400;
-const BLACK_HOLE_INJECTION_RADIUS = GALAXY_RADIUS * 0.25;
 
 export const config: SimConfig = {
     gravitationalConstant: 2,
@@ -487,20 +486,10 @@ export function setupResizeHandler() {
 export function injectBlackHole() {
     if (!renderBuffer) return;
     const count = renderBuffer.length / STRIDE;
-    let newIndex = 0,
-        bestDelta = Infinity;
-    for (let i = 1; i < count; i++) {
-        if (i === blackHoleIndex) continue;
-        const idx = i * STRIDE;
-        const x = renderBuffer[idx],
-            y = renderBuffer[idx + 1],
-            z = renderBuffer[idx + 2];
-        const dist = Math.sqrt(x * x + y * y + z * z);
-        const delta = Math.abs(dist - BLACK_HOLE_INJECTION_RADIUS);
-        if (delta < bestDelta) {
-            bestDelta = delta;
-            newIndex = i;
-        }
+    if (count < 2) return;
+    let newIndex = 1 + Math.floor(Math.random() * (count - 1));
+    if (count > 2 && newIndex === blackHoleIndex) {
+        newIndex = 1 + (newIndex % (count - 1));
     }
     const previousIndex = blackHoleIndex;
     const previousMass = previousIndex > 0 ? blackHoleOriginalMass : 0;
