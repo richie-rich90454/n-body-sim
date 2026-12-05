@@ -59,7 +59,7 @@ export class UIController {
         const injectCtrl = phys.add(this.config, "injectBlackHole").name("Inject Black Hole");
         this.addTooltip(
             injectCtrl,
-            "Inject a supermassive black hole into the dense inner disk, about one quarter of the galaxy radius from the center",
+            "Inject a supermassive black hole at a random particle in the disk",
         );
         const resetCtrl = phys.add(this.config, "resetGalaxy").name("Reset Galaxy");
         this.addTooltip(resetCtrl, "Restart the simulation with the current particle count");
