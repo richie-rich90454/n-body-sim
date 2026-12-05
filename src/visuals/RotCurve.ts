@@ -5,6 +5,8 @@ export class RotCurve {
     private ctx: CanvasRenderingContext2D;
     private width = 200;
     private height = 150;
+    private sumV = new Float32Array(40);
+    private countV = new Uint32Array(40);
     constructor() {
         this.canvas = document.createElement("canvas");
         this.canvas.width = this.width;
@@ -21,11 +23,13 @@ export class RotCurve {
     }
 
     public update(data: Float32Array, maxRadius: number) {
-        const bins = 40;
+        const bins = this.sumV.length;
         const radiusLimit = Math.max(maxRadius, 1);
         const binSize = radiusLimit / bins;
-        const sumV = new Float32Array(bins);
-        const countV = new Uint32Array(bins);
+        const sumV = this.sumV;
+        const countV = this.countV;
+        sumV.fill(0);
+        countV.fill(0);
         const count = data.length / STRIDE;
 
         for (let i = 0; i < count; i++) {
@@ -45,7 +49,7 @@ export class RotCurve {
             if (!isFinite(vx) || !isFinite(vy) || !isFinite(vz)) continue;
 
             const speed = Math.sqrt(vx * vx + vy * vy + vz * vz);
-            const tang = r > 0.01 ? Math.abs((x * vy - y * vx) / (r * r + 0.001)) : 0;
+            const tang = r > 0.01 ? Math.abs((x * vy - y * vx) / r) : 0;
 
             const tangCapped = Math.min(tang, speed * 3);
 
