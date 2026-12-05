@@ -450,12 +450,9 @@ export class ParticleSystem {
                 dustDarken * 0.4 +
                 energyFactor * 0.1;
 
-            const vx = data[base + 3],
-                vy = data[base + 4],
-                vz = data[base + 5];
-            const spd = Math.sqrt(vx * vx + vy * vy + vz * vz);
+            const spd = Math.sqrt(this.speeds[i]);
             if (spd > 0) {
-                const nz = vz / spd;
+                const nz = data[base + 5] / spd;
                 const dopplerFactor = 1.0 + nz * 0.1;
                 brightness *= dopplerFactor;
             }
