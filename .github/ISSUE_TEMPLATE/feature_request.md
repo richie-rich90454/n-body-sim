@@ -1,22 +1,14 @@
 ---
 name: Feature request
 about: Suggest an idea for this project
-title: ""
-labels: ""
+title: "[FEATURE] "
+labels: enhancement
 assignees: ""
----
-
----
-
-name: 🚀 Feature Request about: Suggest a new feature or enhancement title: "[FEATURE] " labels: enhancement assignees: ""
-
 ---
 
 ## Feature Description
 
 A clear and concise description of the feature.
-
----
 
 ## Motivation
 
@@ -25,27 +17,19 @@ Why is this feature useful?
 - What problem does it solve?
 - Who benefits from it?
 
----
-
 ## Proposed Solution
 
 Describe how you think this should be implemented.
 
----
-
 ## Alternatives Considered
 
-Other approaches you've thought about.
-
----
+Other approaches you have thought about.
 
 ## Additional Context
 
-- Related physics / math (if applicable)
+- Related physics or math (if applicable)
 - Performance considerations
 - UI/UX ideas
-
----
 
 ## Checklist
 
