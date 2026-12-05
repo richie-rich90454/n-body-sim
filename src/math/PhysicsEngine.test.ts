@@ -86,3 +86,38 @@ describe("computeAccelerations (2-body Newtonian)", function () {
         expect(accel[2] * m1).toBeCloseTo(-accel[5] * m2, 6);
     });
 });
+
+describe("computeAccelerations slice packing", function () {
+    it("packs rows from startIdx and keeps partner forces beyond the slice", function () {
+        const G = 1.5;
+        const softeningSq = 4;
+        const data = new Float32Array(3 * STRIDE);
+        data[6] = 1;
+        data[7] = 2;
+        data[13] = 3;
+        data[14] = 2;
+        data[15] = 5;
+        data[20] = 2;
+
+        const pair = new Float32Array(2 * STRIDE);
+        pair.set(data.subarray(STRIDE, 2 * STRIDE), 0);
+        pair.set(data.subarray(2 * STRIDE, 3 * STRIDE), STRIDE);
+        const expected = computeAccelerations(pair, 2, G, softeningSq);
+
+        const slice = computeAccelerations(data, 3, G, softeningSq, 1, 2);
+        expect(slice.length).toBe(2 * 3);
+        for (let k = 0; k < 3; k++) {
+            expect(slice[k]).toBeCloseTo(expected[k], 5);
+            expect(slice[3 + k]).toBeCloseTo(expected[3 + k], 5);
+        }
+    });
+
+    it("reuses and zeroes a caller-provided output buffer", function () {
+        const data = buildTwoBody(1, 2, 0, 0, 0, 3, 0, 0);
+        const fresh = computeAccelerations(data, 2, 1, 0);
+        const reuse = new Float32Array(6).fill(99);
+        const reused = computeAccelerations(data, 2, 1, 0, 0, 2, reuse);
+        expect(reused).toBe(reuse);
+        expect(Array.from(reused)).toEqual(Array.from(fresh));
+    });
+});
