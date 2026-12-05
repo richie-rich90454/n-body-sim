@@ -1,22 +1,14 @@
 ---
 name: Bug report
 about: Create a report to help us improve
-title: ""
-labels: ""
+title: "[BUG] "
+labels: bug
 assignees: ""
----
-
----
-
-name: 🐛 Bug Report about: Report a reproducible bug or issue title: "[BUG] " labels: bug assignees: ""
-
 ---
 
 ## Description
 
 A clear and concise description of the bug.
-
----
 
 ## Steps to Reproduce
 
@@ -24,19 +16,13 @@ A clear and concise description of the bug.
 2. Change parameter '...'
 3. Observe '...'
 
----
-
 ## Expected Behavior
 
 What you expected to happen.
 
----
-
 ## Actual Behavior
 
 What actually happened.
-
----
 
 ## Environment
 
@@ -45,23 +31,17 @@ What actually happened.
 - GPU (if relevant):
 - Node.js version (if running locally):
 
----
-
 ## Screenshots / Logs
 
 If applicable, add screenshots or console logs.
 
----
-
 ## Additional Context
 
-- Does this happen on both CPU and WebGPU paths?
+- Does this happen on both the CPU and WebGPU paths?
 - Any recent changes that may be related?
-
----
 
 ## Checklist
 
 - [ ] I have searched existing issues
-- [ ] I can reproduce this consistently
-- [ ] I included all relevant details
+- [ ] I can reproduce the bug consistently
+- [ ] I have included the console output for any errors
