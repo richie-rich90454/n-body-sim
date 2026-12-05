@@ -30,6 +30,7 @@ export class SimulationManager {
     private count: number;
     private integrator: "leapfrog" | "yoshida4" = "leapfrog";
     private useSharedMemory: boolean;
+    private idleResolvers: Array<() => void> = [];
 
     constructor(initialData: Float32Array, workerCount: number) {
         this.count = initialData.length / STRIDE;
@@ -118,9 +119,22 @@ export class SimulationManager {
                     const next = this.pendingData;
                     this.pendingData = null;
                     this.startStep(next);
+                } else {
+                    this.resolveIdleWaiters();
                 }
             }
         }
+    }
+
+    private resolveIdleWaiters() {
+        const resolvers = this.idleResolvers;
+        this.idleResolvers = [];
+        for (const resolve of resolvers) resolve();
+    }
+
+    public waitForIdle(): Promise<void> {
+        if (!this.stepInProgress && this.busyWorkers === 0) return Promise.resolve();
+        return new Promise((resolve) => this.idleResolvers.push(resolve));
     }
 
     private dispatchAccelWorkers() {
@@ -193,6 +207,7 @@ export class SimulationManager {
         this.stepInProgress = false;
         this.pendingData = null;
         if (this.onUpdate) this.onUpdate(this.particleData);
+        this.resolveIdleWaiters();
     }
 
     public step(config: StepConfig) {
@@ -221,5 +236,6 @@ export class SimulationManager {
         this.pendingData = null;
         this.resetRequested = false;
         this.stepInProgress = false;
+        this.resolveIdleWaiters();
     }
 }
