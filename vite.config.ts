@@ -1,3 +1,4 @@
+import path from "node:path";
 import { defineConfig } from "vite";
 
 const isolationHeaders = {
@@ -7,6 +8,11 @@ const isolationHeaders = {
 
 export default defineConfig({
     base: "/n-body-sim/",
+    resolve: {
+        alias: {
+            "elkjs/lib/elk.bundled.js": path.resolve(import.meta.dirname, "src/shims/elkjs.ts"),
+        },
+    },
     build: {
         target: "es2015",
         minify: "oxc",
@@ -15,15 +21,21 @@ export default defineConfig({
         rollupOptions: {
             output: {
                 manualChunks: (id) => {
+                    if (
+                        id.includes("node_modules/mermaid") ||
+                        id.includes("node_modules/@mermaid-js") ||
+                        id.includes("node_modules/dagre") ||
+                        id.includes("node_modules/d3") ||
+                        id.includes("node_modules/cytoscape") ||
+                        id.includes("node_modules/chevrotain") ||
+                        id.includes("node_modules/@upsetjs")
+                    ) {
+                        return undefined;
+                    }
                     if (id.includes("node_modules/three")) return "three";
                     if (id.includes("node_modules/katex")) return "katex";
                     if (id.includes("node_modules/lil-gui")) return "lil-gui";
                     if (id.includes("node_modules/chroma-js")) return "chroma-js";
-                    if (id.includes("node_modules/@mermaid-js")) return "mermaid-core";
-                    if (id.includes("node_modules/mermaid")) return "mermaid-core";
-                    if (id.includes("node_modules/dagre") || id.includes("node_modules/d3"))
-                        return "mermaid-deps";
-                    if (id.includes("node_modules")) return "vendor";
                 },
                 codeSplitting: true,
             },
