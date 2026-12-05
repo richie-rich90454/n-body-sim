@@ -31,6 +31,7 @@ export class SimulationManager {
     private integrator: "leapfrog" | "yoshida4" = "leapfrog";
     private useSharedMemory: boolean;
     private idleResolvers: Array<() => void> = [];
+    private workerBuffers: Array<Float32Array | null> = [];
 
     constructor(initialData: Float32Array, workerCount: number) {
         this.count = initialData.length / STRIDE;
@@ -55,20 +56,22 @@ export class SimulationManager {
             }
             this.workers.push(worker);
         }
+        this.workerBuffers = new Array(workerCount).fill(null);
     }
 
     private handleWorkerMessage(e: MessageEvent) {
-        const { accel } = e.data;
+        const { accel, startIdx, workerIndex } = e.data;
         if (this.resetRequested) {
             this.busyWorkers--;
             if (this.busyWorkers === 0) this.finishReset();
             return;
         }
         if (accel && accel.length > 0) {
-            const n = accel.length;
-            for (let k = 0; k < n; k++) {
-                this.accelArray[k] += accel[k];
+            const base = startIdx * 3;
+            for (let k = 0; k < accel.length; k++) {
+                this.accelArray[base + k] += accel[k];
             }
+            this.workerBuffers[workerIndex] = accel;
         }
         this.busyWorkers--;
         if (this.busyWorkers === 0) {
@@ -141,33 +144,28 @@ export class SimulationManager {
         const config = this.stepConfig!;
         const workerCount = this.workers.length;
         const chunkSize = Math.ceil(this.count / workerCount);
+        const softeningSq = config.SOFTENING * config.SOFTENING;
         this.busyWorkers = 0;
         this.accelArray.fill(0);
         for (let w = 0; w < workerCount; w++) {
             const startIdx = w * chunkSize;
-            const endIdx = Math.min(startIdx + chunkSize, this.count);
             if (startIdx >= this.count) continue;
+            const endIdx = Math.min(startIdx + chunkSize, this.count);
+            const reuse = this.workerBuffers[w];
+            this.workerBuffers[w] = null;
             this.busyWorkers++;
-            if (this.useSharedMemory) {
-                this.workers[w].postMessage({
-                    type: "accel",
-                    startIdx,
-                    endIdx,
-                    count: this.count,
-                    G: config.G,
-                    softeningSq: config.SOFTENING * config.SOFTENING,
-                });
-            } else {
-                this.workers[w].postMessage({
-                    type: "accel",
-                    startIdx,
-                    endIdx,
-                    count: this.count,
-                    G: config.G,
-                    softeningSq: config.SOFTENING * config.SOFTENING,
-                    particles: this.particleData,
-                });
-            }
+            const message: Record<string, unknown> = {
+                type: "accel",
+                workerIndex: w,
+                startIdx,
+                endIdx,
+                count: this.count,
+                G: config.G,
+                softeningSq,
+                reuse,
+            };
+            if (!this.useSharedMemory) message.particles = this.particleData;
+            this.workers[w].postMessage(message, reuse ? [reuse.buffer as ArrayBuffer] : []);
         }
     }
 
@@ -201,6 +199,7 @@ export class SimulationManager {
             }
             this.count = this.particleData.length / STRIDE;
             this.accelArray = new Float32Array(this.count * 3);
+            this.workerBuffers.fill(null);
             this.newDataAfterReset = null;
         }
         this.resetRequested = false;
@@ -232,6 +231,7 @@ export class SimulationManager {
     public terminate() {
         this.workers.forEach((w) => w.terminate());
         this.workers = [];
+        this.workerBuffers = [];
         this.busyWorkers = 0;
         this.pendingData = null;
         this.resetRequested = false;
