@@ -109,8 +109,8 @@ export class ParticleSystem {
     public blackHoleSprite: Sprite | null = null;
 
     private speeds: Float32Array;
-    private lastPointSize = 1.8;
     private time = 0;
+    private lastUpdateTime = performance.now();
 
     private bulgeMap: Uint32Array;
     private dustMap: Uint32Array;
@@ -280,8 +280,8 @@ export class ParticleSystem {
                 const vBias = 0.6 + 0.5 * (dy / r);
                 intensity *= Math.max(0.3, Math.min(1.3, vBias));
                 intensity *= 0.9 + 0.2 * (dx / r);
-                const colourFactor = Math.max(0, Math.min(1, (dy / r) * 0.7 + 0.5));
-                const [R, G, B] = this.accretionScale(colourFactor).rgb();
+                const colorFactor = Math.max(0, Math.min(1, (dy / r) * 0.7 + 0.5));
+                const [R, G, B] = this.accretionScale(colorFactor).rgb();
                 const alpha = Math.floor(intensity * 220);
                 const idx = (py * size + px) * 4;
                 data[idx] = R;
@@ -372,8 +372,11 @@ export class ParticleSystem {
         this.haloGeometry.attributes.color.needsUpdate = true;
     }
 
-    public update(data: Float32Array, pointSize: number, blackHoleIdx: number, deltaTime = 0.016) {
+    public update(data: Float32Array, pointSize: number, blackHoleIdx: number) {
+        const now = performance.now();
+        const deltaTime = Math.min((now - this.lastUpdateTime) / 1000, 0.1);
         this.time += deltaTime;
+        this.lastUpdateTime = now;
 
         const mainMat = this.points.material as ShaderMaterial;
         mainMat.uniforms.pointSize.value = pointSize;
@@ -528,6 +531,11 @@ export class ParticleSystem {
         (this.dustPoints.material as ShaderMaterial).dispose();
         (this.haloPoints.material as ShaderMaterial).dispose();
         if (this.backgroundStars) (this.backgroundStars.material as ShaderMaterial).dispose();
-        if (this.blackHoleSprite) (this.blackHoleSprite.material as SpriteMaterial).dispose();
+        if (this.blackHoleSprite) {
+            const material = this.blackHoleSprite.material as SpriteMaterial;
+            material.map?.dispose();
+            material.dispose();
+        }
+        this.spriteTexture.dispose();
     }
 }
