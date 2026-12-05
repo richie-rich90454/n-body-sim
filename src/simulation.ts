@@ -36,6 +36,7 @@ let simManager: SimulationManager | null = null;
 let webgpuForce: WebGPUForce | null = null;
 let useGPU = false;
 let blackHoleIndex = 0;
+let blackHoleOriginalMass = 0;
 let initialEnergy: number | null = null;
 let energyDrift = 0;
 let lastEnergyCheck = performance.now();
@@ -46,7 +47,12 @@ let physicsBuffer: Float32Array;
 
 let physicsBusy = false;
 let resetPending = false;
-let pendingInjection: { index: number; mass: number } | null = null;
+let pendingInjection: {
+    index: number;
+    mass: number;
+    previousIndex: number;
+    previousMass: number;
+} | null = null;
 let gpuNeedsUpload = true;
 
 let energyWorker: Worker | null = null;
@@ -143,21 +149,29 @@ function resetEnergyBaseline() {
     requestEnergyCalculation();
 }
 
+function setParticleMass(index: number, mass: number) {
+    renderBuffer[index * STRIDE + 6] = mass;
+    physicsBuffer[index * STRIDE + 6] = mass;
+    if (!useGPU && simManager) simManager.setParticleMass(index, mass);
+}
+
 function applyBlackHoleInjection(): void {
     if (!pendingInjection) return;
-    const index = pendingInjection.index;
-    const mass = pendingInjection.mass;
+    const { index, mass, previousIndex, previousMass } = pendingInjection;
+    const originalMass = index === previousIndex ? previousMass : renderBuffer[index * STRIDE + 6];
+    if (previousIndex > 0 && previousIndex !== index) {
+        setParticleMass(previousIndex, previousMass);
+    }
     blackHoleIndex = index;
-    renderBuffer[index * STRIDE + 6] = mass;
+    blackHoleOriginalMass = originalMass;
+    setParticleMass(index, mass);
     renderBuffer[index * STRIDE + 3] = 0;
     renderBuffer[index * STRIDE + 4] = 0;
     renderBuffer[index * STRIDE + 5] = 0;
-    physicsBuffer[index * STRIDE + 6] = mass;
     physicsBuffer[index * STRIDE + 3] = 0;
     physicsBuffer[index * STRIDE + 4] = 0;
     physicsBuffer[index * STRIDE + 5] = 0;
     if (!useGPU && simManager) {
-        simManager.setParticleMass(index, mass);
         simManager.particleData[index * STRIDE + 3] = 0;
         simManager.particleData[index * STRIDE + 4] = 0;
         simManager.particleData[index * STRIDE + 5] = 0;
@@ -269,6 +283,7 @@ async function createSimulationInternal(particleCount: number) {
     initEnergyWorker(energyBuf);
 
     blackHoleIndex = 0;
+    blackHoleOriginalMass = 0;
     pendingInjection = null;
     resetEnergyBaseline();
     if (!rotCurve && particleSystem) rotCurve = new RotCurve();
@@ -484,7 +499,14 @@ export function injectBlackHole() {
             newIndex = i;
         }
     }
-    pendingInjection = { index: newIndex, mass: config.blackHoleMass };
+    const previousIndex = blackHoleIndex;
+    const previousMass = previousIndex > 0 ? blackHoleOriginalMass : 0;
+    pendingInjection = {
+        index: newIndex,
+        mass: config.blackHoleMass,
+        previousIndex,
+        previousMass,
+    };
 }
 
 export function resetGalaxy(): Promise<void> {
