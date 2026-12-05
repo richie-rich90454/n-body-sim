@@ -10,7 +10,7 @@ import {
     getEnergyDrift,
     updateEnergyMetrics,
 } from "./simulation";
-import { injectExplanations, setupModalAndTabs } from "./ui";
+import { setupModalAndTabs } from "./ui";
 import { UIController } from "./visuals/UIController";
 
 config.injectBlackHole = injectBlackHole;
@@ -48,7 +48,6 @@ config.resetGalaxy = resetGalaxy;
     } else {
         await createSimulation(config.particleCount);
         new UIController(config);
-        injectExplanations();
         setupModalAndTabs();
         setupResizeHandler();
         animationLoop();
