@@ -8,8 +8,10 @@ export interface WebGPUForce {
     accelPipeline: GPUComputePipeline;
     leapfrog1Pipeline: GPUComputePipeline;
     leapfrog2Pipeline: GPUComputePipeline;
-    bindGroupLayout: GPUBindGroupLayout;
-    particleBuffer: GPUBuffer;
+    accelBindGroupA: GPUBindGroup;
+    leapfrogBindGroup1: GPUBindGroup;
+    accelBindGroupB: GPUBindGroup;
+    leapfrogBindGroup2: GPUBindGroup;
     accelBuffer: GPUBuffer;
     stateA: GPUBuffer;
     stateB: GPUBuffer;
@@ -22,10 +24,7 @@ export interface WebGPUForce {
     readIdx: number;
 }
 
-export async function createWebGPUForce(
-    particleData: ArrayBuffer,
-    count: number,
-): Promise<WebGPUForce | null> {
+export async function createWebGPUForce(count: number): Promise<WebGPUForce | null> {
     if (!("gpu" in navigator)) return null;
     const adapter = await navigator.gpu.requestAdapter();
     if (!adapter) return null;
@@ -34,12 +33,6 @@ export async function createWebGPUForce(
 
     const particleBufferSize = count * STRIDE * Float32Array.BYTES_PER_ELEMENT;
     const accelBufferSize = count * 3 * Float32Array.BYTES_PER_ELEMENT;
-
-    const particleBuffer = device.createBuffer({
-        size: particleBufferSize,
-        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-    });
-    device.queue.writeBuffer(particleBuffer, 0, new Float32Array(particleData));
 
     const accelBuffer = device.createBuffer({
         size: accelBufferSize,
@@ -234,13 +227,31 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         compute: { module: leapfrog2Module, entryPoint: "main" },
     });
 
+    const createBindGroup = (srcBuf: GPUBuffer, accBuf: GPUBuffer, dstBuf: GPUBuffer) =>
+        device.createBindGroup({
+            layout: bindGroupLayout,
+            entries: [
+                { binding: 0, resource: { buffer: srcBuf } },
+                { binding: 1, resource: { buffer: accBuf } },
+                { binding: 2, resource: { buffer: dstBuf } },
+                { binding: 3, resource: { buffer: uniformBuffer } },
+            ],
+        });
+
+    const accelBindGroupA = createBindGroup(stateA, stateA, accelBuffer);
+    const leapfrogBindGroup1 = createBindGroup(stateA, accelBuffer, stateB);
+    const accelBindGroupB = createBindGroup(stateB, stateB, accelBuffer);
+    const leapfrogBindGroup2 = createBindGroup(stateB, accelBuffer, stateA);
+
     return {
         device,
         accelPipeline,
         leapfrog1Pipeline,
         leapfrog2Pipeline,
-        bindGroupLayout,
-        particleBuffer,
+        accelBindGroupA,
+        leapfrogBindGroup1,
+        accelBindGroupB,
+        leapfrogBindGroup2,
         accelBuffer,
         stateA,
         stateB,
@@ -270,10 +281,11 @@ export async function computeFullStep(
         accelPipeline,
         leapfrog1Pipeline,
         leapfrog2Pipeline,
-        bindGroupLayout,
-        accelBuffer,
+        accelBindGroupA,
+        leapfrogBindGroup1,
+        accelBindGroupB,
+        leapfrogBindGroup2,
         stateA,
-        stateB,
         stagingBufferA,
         stagingBufferB,
         uniformBuffer,
@@ -285,18 +297,8 @@ export async function computeFullStep(
         device.queue.writeBuffer(stateA, 0, particleData);
     }
 
-    const createBindGroup = (srcBuf: GPUBuffer, accBuf: GPUBuffer, dstBuf: GPUBuffer) =>
-        device.createBindGroup({
-            layout: bindGroupLayout,
-            entries: [
-                { binding: 0, resource: { buffer: srcBuf } },
-                { binding: 1, resource: { buffer: accBuf } },
-                { binding: 2, resource: { buffer: dstBuf } },
-                { binding: 3, resource: { buffer: uniformBuffer } },
-            ],
-        });
-
     const weights = integrator === "yoshida4" ? [YOSHIDA4_D1, YOSHIDA4_D2, YOSHIDA4_D1] : [1];
+    const workgroups = Math.ceil(count / TILE_SIZE);
 
     for (let s = 0; s < subSteps; s++) {
         for (let w = 0; w < weights.length; w++) {
@@ -307,36 +309,23 @@ export async function computeFullStep(
             uniformWriteArray[3] = curDt * 0.5;
             device.queue.writeBuffer(uniformBuffer, 0, uniformWriteArray);
 
-            const commandEncoder = device.createCommandEncoder();
-            {
-                const pass = commandEncoder.beginComputePass();
-                pass.setPipeline(accelPipeline);
-                pass.setBindGroup(0, createBindGroup(stateA, stateA, accelBuffer));
-                pass.dispatchWorkgroups(Math.ceil(count / 256), 1, 1);
-                pass.end();
-            }
-            {
-                const pass = commandEncoder.beginComputePass();
-                pass.setPipeline(leapfrog1Pipeline);
-                pass.setBindGroup(0, createBindGroup(stateA, accelBuffer, stateB));
-                pass.dispatchWorkgroups(Math.ceil(count / 256), 1, 1);
-                pass.end();
-            }
-            {
-                const pass = commandEncoder.beginComputePass();
-                pass.setPipeline(accelPipeline);
-                pass.setBindGroup(0, createBindGroup(stateB, stateB, accelBuffer));
-                pass.dispatchWorkgroups(Math.ceil(count / 256), 1, 1);
-                pass.end();
-            }
-            {
-                const pass = commandEncoder.beginComputePass();
-                pass.setPipeline(leapfrog2Pipeline);
-                pass.setBindGroup(0, createBindGroup(stateB, accelBuffer, stateA));
-                pass.dispatchWorkgroups(Math.ceil(count / 256), 1, 1);
-                pass.end();
-            }
-            device.queue.submit([commandEncoder.finish()]);
+            // Dispatches inside one pass are ordered with implicit memory barriers.
+            const encoder = device.createCommandEncoder();
+            const pass = encoder.beginComputePass();
+            pass.setPipeline(accelPipeline);
+            pass.setBindGroup(0, accelBindGroupA);
+            pass.dispatchWorkgroups(workgroups);
+            pass.setPipeline(leapfrog1Pipeline);
+            pass.setBindGroup(0, leapfrogBindGroup1);
+            pass.dispatchWorkgroups(workgroups);
+            pass.setPipeline(accelPipeline);
+            pass.setBindGroup(0, accelBindGroupB);
+            pass.dispatchWorkgroups(workgroups);
+            pass.setPipeline(leapfrog2Pipeline);
+            pass.setBindGroup(0, leapfrogBindGroup2);
+            pass.dispatchWorkgroups(workgroups);
+            pass.end();
+            device.queue.submit([encoder.finish()]);
         }
     }
 
