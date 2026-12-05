@@ -5,7 +5,6 @@ export class RotCurve {
     private ctx: CanvasRenderingContext2D;
     private width = 200;
     private height = 150;
-    private maxRadius = 400;
     constructor() {
         this.canvas = document.createElement("canvas");
         this.canvas.width = this.width;
@@ -23,7 +22,8 @@ export class RotCurve {
 
     public update(data: Float32Array, maxRadius: number) {
         const bins = 40;
-        const binSize = this.maxRadius / bins;
+        const radiusLimit = Math.max(maxRadius, 1);
+        const binSize = radiusLimit / bins;
         const sumV = new Float32Array(bins);
         const countV = new Uint32Array(bins);
         const count = data.length / STRIDE;
@@ -38,7 +38,7 @@ export class RotCurve {
                 vz = data[base + 5];
             const r = Math.sqrt(x * x + y * y + z * z);
 
-            if (r > this.maxRadius) continue;
+            if (r > radiusLimit) continue;
 
             if (i === 0) continue;
 
