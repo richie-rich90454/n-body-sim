@@ -228,10 +228,7 @@ async function createSimulationInternal(particleCount: number) {
 
     let gpuForce: WebGPUForce | null = null;
     try {
-        gpuForce = await createWebGPUForce(
-            initialData.buffer as ArrayBuffer,
-            initialData.length / STRIDE,
-        );
+        gpuForce = await createWebGPUForce(particleCount);
     } catch (err) {
         console.warn("WebGPU init failed, falling back to CPU:", err);
         gpuForce = null;
