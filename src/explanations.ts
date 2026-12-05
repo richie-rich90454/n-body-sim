@@ -57,7 +57,6 @@ function badge(displayName: string, npmName?: string): string {
 
 const depOrder = [
     "three",
-    "postprocessing",
     "lil-gui",
     "katex",
     "chroma-js",
@@ -65,9 +64,9 @@ const depOrder = [
     "typescript",
     "vite",
     "oxfmt",
+    "vitest",
     "@types/three",
     "@types/chroma-js",
-    "@types/katex",
     "@webgpu/types",
 ];
 
@@ -117,7 +116,7 @@ flowchart TD
     J --> O["leapfrog.ts (CPU)"]
     O --> P
     P --> Q[Three.js Renderer]
-    Q --> R["PostFX (Bloom, Lensing)"]
+    Q --> R["PostFX (Bloom)"]
     R --> S[Screen]
     F --> T[Energy Worker]
     T --> U[Energy Drift Display]
@@ -139,8 +138,8 @@ sequenceDiagram
     participant GPU as GPU
     participant Buf as Buffers (stateA, stateB, accel, staging)
     Main->>Buf: writeBuffer(stateA, initial data)
-    loop for each substep
-        Main->>GPU: Command buffer (accel from stateA, leapfrog1, accel from stateB, leapfrog2)
+    loop for each substep and Yoshida-4 stage
+        Main->>GPU: Submit command buffer (accel from stateA, leapfrog1, accel from stateB, leapfrog2)
         GPU->>Buf: executes compute passes, writes stateA
     end
     Main->>GPU: copyBufferToBuffer(stateA -> staging)
@@ -161,9 +160,9 @@ sequenceDiagram
 
     Main->>SAB: allocate & write initial particle data (x,v,m)
     loop for each substep
-        Main->>W1: postMessage({startIdx, endIdx, G, ε², blackHoleIdx})
-        Main->>W2: postMessage({startIdx, endIdx, G, ε², blackHoleIdx})
-        Main->>Wn: postMessage({startIdx, endIdx, G, ε², blackHoleIdx})
+        Main->>W1: postMessage({startIdx, endIdx, count, G, softeningSq})
+        Main->>W2: postMessage({startIdx, endIdx, count, G, softeningSq})
+        Main->>Wn: postMessage({startIdx, endIdx, count, G, softeningSq})
         activate W1
         activate W2
         activate Wn
@@ -177,9 +176,9 @@ sequenceDiagram
         deactivate W2
         deactivate Wn
         Main->>SAB: apply first half-kick & drift (CPU)
-        Main->>W1: postMessage({startIdx, endIdx, G, ε², blackHoleIdx})
-        Main->>W2: postMessage({startIdx, endIdx, G, ε², blackHoleIdx})
-        Main->>Wn: postMessage({startIdx, endIdx, G, ε², blackHoleIdx})
+        Main->>W1: postMessage({startIdx, endIdx, count, G, softeningSq})
+        Main->>W2: postMessage({startIdx, endIdx, count, G, softeningSq})
+        Main->>Wn: postMessage({startIdx, endIdx, count, G, softeningSq})
         activate W1
         activate W2
         activate Wn
@@ -218,14 +217,14 @@ export const explanations = {
     <div class="equation">${renderFormula(eq.force_soft)}</div>
     <p>This keeps the integration stable without affecting large-scale dynamics.</p>
     <h3>GALACTIC NUCLEUS & BLACK HOLE INJECTION</h3>
-    <p>A central <strong>nucleus particle</strong> of mass 20,000 sits at the origin and is held fixed (immovable under disc forces) to prevent drift. This represents the dense star cluster or seed black hole found in real galaxies. The visual black hole sprite only appears when a particle's mass exceeds 50,000 - the nucleus alone is below this threshold, so no sprite is shown initially.</p>
-    <p>Clicking <span class="highlight">"Inject Black Hole"</span> turns the farthest particle into a supermassive black hole with mass <span class="highlight">Singular Mass</span> (default 150,000). Its velocity is zeroed, and the nucleus is unfrozen so both objects feel each other's gravity. This creates a dramatic merger event, often ejecting nearby stars via the gravitational slingshot effect.</p>
+    <p>A central <strong>nucleus particle</strong> of mass 20,000 dominates the mass budget near the center and keeps the inner orbits coherent. It is a normal gravitating body: the force solver integrates it like every other particle, so it can drift and respond to the disk. The visual black hole sprite is hidden until a black hole is injected.</p>
+    <p>Clicking <span class="highlight">"Inject Black Hole"</span> turns the farthest particle into a supermassive black hole with mass <span class="highlight">Singular Mass</span> (default 150,000) and zeroes its velocity. If a black hole already exists, its original stellar mass is restored, so the simulation keeps a single black hole. This creates a dramatic merger event, often ejecting nearby stars via the gravitational slingshot effect.</p>
     <h3>ENERGY & STABILITY MONITORING</h3>
     <p>Total mechanical energy is computed on-the-fly by a dedicated web worker:</p>
     <div class="equation">${renderFormula(eq.energy)}</div>
-    <p>The percentage change since the last reset is displayed as <span class="highlight">Energy Drift</span>. A well-tuned leapfrog run with ε=10 and 2 substeps typically drifts less than 0.01% per thousand steps.</p>
+    <p>The percentage change since the last reset is displayed as <span class="highlight">Energy Drift</span>. A well-tuned leapfrog run with ε=10 and 2 substeps keeps drift small; larger time steps, close encounters, and high particle counts increase it.</p>
     <h3>PARALLEL & GPU ACCELERATION</h3>
-    <p>The ${renderInline("O(N^2)")} force calculation is the bottleneck. On <strong>WebGPU-capable browsers</strong> (Chrome, Edge, Safari) the entire integration - acceleration, half-kick, drift - runs on the GPU via custom WGSL compute shaders. All substeps are encoded into a single command buffer, minimising CPU-GPU synchronisation overhead. On unsupported browsers, the simulation falls back to a multi-threaded CPU implementation using <span class="highlight">Web Workers</span> and <span class="highlight">SharedArrayBuffer</span>. Both paths produce identical, exact results - the GPU simply delivers a dramatic speed-up, allowing smooth playback at higher particle counts (up to 20,000+).</p>
+    <p>The ${renderInline("O(N^2)")} force calculation is the bottleneck. On <strong>WebGPU-capable browsers</strong> the entire integration - acceleration, half-kick, drift - runs on the GPU via custom WGSL compute shaders. Each integration stage is encoded into a command buffer and submitted in sequence, minimizing CPU-GPU synchronization overhead. On unsupported browsers, the simulation falls back to a multi-threaded CPU implementation using <span class="highlight">Web Workers</span> and, when the page is cross-origin isolated, <span class="highlight">SharedArrayBuffer</span>. Both paths implement the same physics; floating-point summation order can differ, so results are numerically equivalent rather than bit-identical. The GPU path delivers a dramatic speed-up, allowing smooth playback at higher particle counts (up to 20,000).</p>
   `,
     intermediate: `
     <p>A multi-threaded particle simulation designed for <strong>AP Physics 1</strong> and <strong>AP Calculus AB</strong>. The core concepts are presented without vector calculus notation, though the underlying engine uses full 3D vectors.</p>
@@ -242,7 +241,7 @@ export const explanations = {
     <div class="equation">${renderFormula(eq.x_new)}</div>
     <p>A larger ${renderInline("\\Delta t")} makes the simulation run faster but increases the error, visible as a rise in the <span class="highlight">Energy Drift</span> number.</p>
     <h3>GALACTIC CENTER & BLACK HOLE</h3>
-    <p>The simulation begins with a central heavy particle (mass 20,000) representing a galactic nucleus. This central object is kept fixed to stabilise the galaxy; a visual black hole ring appears only when a particle's mass exceeds 50,000. Pressing <span class="highlight">"Inject Black Hole"</span> turns the farthest particle into a supermassive black hole (default 150,000), unfreezes the central mass, and allows the two to interact gravitationally. This often flings nearby stars outward at high speed.</p>
+    <p>The simulation begins with a central heavy particle (mass 20,000) representing a galactic nucleus. It pulls on the other stars like any other body. The black hole sprite appears when you inject a black hole. Pressing <span class="highlight">"Inject Black Hole"</span> turns the farthest particle into a supermassive black hole (default 150,000) and restores the previous black hole, if any, to a normal star. This often flings nearby stars outward at high speed.</p>
     <h3>CONTROLS</h3>
     <p><span class="highlight">G:</span> Scales the strength of gravity.</p>
     <p><span class="highlight">ε (softening):</span> Prevents unrealistically large accelerations during close encounters.</p>
@@ -264,7 +263,7 @@ export const explanations = {
     <h3>WHY SOFTENING?</h3>
     <p>When stars get extremely close, the force would become enormous. We add a small number ε (epsilon) to the distance to keep everything stable and realistic.</p>
     <h3>GALAXY CENTER</h3>
-    <p>A very heavy star sits at the centre (about 8,000 times heavier than a normal star). It stays fixed to keep the galaxy steady. A black hole picture appears only when a star is heavier than 50,000. Pressing <span class="highlight">"Inject Black Hole"</span> turns the farthest star into an even heavier black hole, which can fling other stars away.</p>
+    <p>A very heavy star sits at the center (far heavier than a normal star). It pulls on all the other stars, keeping the galaxy together. A black hole picture appears when you inject a black hole. Pressing <span class="highlight">"Inject Black Hole"</span> turns the farthest star into an even heavier black hole, which can fling other stars away.</p>
     <h3>SLIDERS & BUTTONS</h3>
     <p><span class="highlight">G:</span> Strength of gravity.</p>
     <p><span class="highlight">ε (softening):</span> Smooths out close encounters.</p>
@@ -280,26 +279,25 @@ export const explanations = {
     <h3>HOW DOES THE SIMULATION MOVE STARS?</h3>
     <p>The computer looks at all stars, calculates how hard they pull on each other, and nudges each star by a tiny amount. It does this over and over, like a flipbook, to create smooth motion.</p>
     <h3>THE HEAVY STAR IN THE MIDDLE</h3>
-    <p>A very heavy star sits at the centre, like in a real galaxy. A black hole picture appears only when a star gets extremely heavy (above 50,000). Pressing <span class="highlight">"Inject Black Hole"</span> makes the farthest star super-heavy, which can throw other stars outward.</p>
+    <p>A very heavy star sits at the center, like in a real galaxy. A black hole picture appears when you inject a black hole. Pressing <span class="highlight">"Inject Black Hole"</span> makes the farthest star super-heavy, which can throw other stars outward.</p>
     <h3>SLIDERS & BUTTONS</h3>
     <p><span class="highlight">G:</span> Strength of gravity.</p>
     <p><span class="highlight">ε (epsilon):</span> Prevents stars from shooting away when too close.</p>
     <p><span class="highlight">Δt (delta t):</span> Size of the nudges; larger = faster but jerkier.</p>
     <p><span class="highlight">Inject Black Hole:</span> Creates a super-heavy star in the outer galaxy.</p>
     <h3>COLORS</h3>
-    <p>Stars glow with warm yellow-white colours when moving slowly, and become bright blue-white when moving very fast. The colours come from a map inspired by thermal (black-body) radiation - hotter = bluer, cooler = more yellow.</p>
+    <p>Stars glow with warm yellow-white colors when moving slowly, and become bright blue-white when moving very fast. The colors come from a map inspired by thermal (black-body) radiation - hotter = bluer, cooler = more yellow.</p>
   `,
     tech: `
     <h3>RENDERING & VISUALS</h3>
-    <p>${badge("Three.js", "three")} ${badge("postprocessing")}</p>
-    <p>The galaxy is rendered with <strong>Points</strong> using custom GLSL shaders. Each star is a tiny sprite texture with diffraction spikes. The colour of each star is driven by its <strong>kinetic energy</strong> (${renderInline("v^2")}), mapped through a <span class="highlight">chroma-js</span> yellow-white-blue scale, giving a physically motivated glow: slow stars appear warm, fast stars become blue-white.</p>
+    <p>${badge("Three.js", "three")}</p>
+    <p>The galaxy is rendered with <strong>Points</strong> using custom GLSL shaders. Each star is a tiny sprite texture with diffraction spikes. The color of each star is driven by its <strong>kinetic energy</strong> (${renderInline("v^2")}), mapped through a <span class="highlight">chroma-js</span> yellow-white-blue scale, giving a physically motivated glow: slow stars appear warm, fast stars become blue-white.</p>
     <p>Multiple overlay layers - a warm bulge, cool dust lanes, and a faint halo - create realistic depth. An <strong>UnrealBloomPass</strong> adds the neon glow, with intensity automatically reduced when the camera is far away to prevent oversaturation.</p>
-    <p>The black hole is a procedurally generated sprite resembling an asymmetric accretion disk (inspired by the M87* image). It rotates and flickers over time using its own ShaderMaterial with a time uniform.</p>
-    <p>A <strong>gravitational lensing post-processing pass</strong> distorts the background near the black hole, with the deflection strength proportional to the black hole mass, simulating the bending of light from general relativity.</p>
+    <p>The black hole is a procedurally generated sprite resembling an asymmetric accretion disk (inspired by the M87* image). Its rotation and opacity are animated over time in the particle system's update loop.</p>
 
     <h3>UI & CONTROLS</h3>
     <p>${badge("lil-gui", "lil-gui")}</p>
-    <p>All controls (G, ε, Δt, substeps, particle count, bloom, point size, auto-rotate, etc.) are generated by lil-gui with descriptive tooltips. No custom CSS is needed for the interface.</p>
+    <p>All controls (G, ε, Δt, substeps, particle count, bloom, point size, auto-rotate, etc.) are generated by lil-gui with descriptive tooltips. The panel and modal are styled by the project's stylesheet.</p>
 
     <h3>MATHEMATICAL NOTATION</h3>
     <p>${badge("KaTeX", "katex")}</p>
@@ -311,11 +309,11 @@ export const explanations = {
 
     <h3>GPU ACCELERATION (WebGPU)</h3>
     <p>${badge("WebGPU")} ${badge("WGSL")} ${badge("Compute Shaders")}</p>
-    <p>On supported browsers (Chrome, Edge, Safari), the ${renderInline("O(N^2)")} direct force calculation <strong>and the entire leapfrog integration</strong> run on the GPU via custom WGSL compute shaders. All substeps are encoded into a single <code>GPUCommandBuffer</code> and submitted once per frame, eliminating redundant CPU-GPU synchronisation. The final particle state is read back via a staging buffer, and a double-buffered scheme prevents overlapping <code>mapAsync</code> calls.</p>
+    <p>On supported browsers, the ${renderInline("O(N^2)")} direct force calculation <strong>and the entire leapfrog integration</strong> run on the GPU via custom WGSL compute shaders. Each integration stage is encoded into a command buffer and submitted in sequence, keeping the CPU out of the substep loop. The final particle state is read back via a staging buffer, and a double-buffered scheme avoids overlapping <code>mapAsync</code> calls.</p>
 
     <h3>CPU FALLBACK (Multi-Threaded)</h3>
     <p>${badge("Web Workers")} ${badge("SharedArrayBuffer")}</p>
-    <p>If WebGPU is unavailable (e.g., Firefox without the flag), the simulation automatically falls back to the optimized multi-threaded CPU engine. Particle data lives in a single <strong>SharedArrayBuffer</strong> shared with multiple Web Workers. Each worker computes forces for a contiguous chunk of particles. The two leapfrog phases are globally synchronised via message counting, preserving the integrator's symplectic property. Colour computations use pre-computed lookup tables (LUTs) generated by ${badge("chroma-js", "chroma-js")} to avoid per-frame chroma calls.</p>
+    <p>If WebGPU is unavailable, the simulation automatically falls back to the optimized multi-threaded CPU engine. When the page is cross-origin isolated, particle data lives in a single <strong>SharedArrayBuffer</strong> shared with multiple Web Workers; otherwise each worker receives a copy of the current state. Each worker computes forces for a contiguous chunk of particles. The two leapfrog phases are globally synchronized via message counting, preserving the integrator's symplectic property. Color computations use pre-computed lookup tables (LUTs) generated by ${badge("chroma-js", "chroma-js")} to avoid per-frame chroma calls.</p>
 
     <h3>ENERGY DRIFT MONITORING</h3>
     <p>${badge("Web Worker")}</p>
