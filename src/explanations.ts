@@ -223,7 +223,7 @@ export async function buildExplanations() {
     <p>This keeps the integration stable without affecting large-scale dynamics.</p>
     <h3>GALACTIC NUCLEUS & BLACK HOLE INJECTION</h3>
     <p>A central <strong>nucleus particle</strong> of mass 20,000 dominates the mass budget near the center and keeps the inner orbits coherent. It is a normal gravitating body: the force solver integrates it like every other particle, so it can drift and respond to the disk. The visual black hole sprite is hidden until a black hole is injected.</p>
-    <p>Clicking <span class="highlight">"Inject Black Hole"</span> turns a particle in the dense inner disk - about one quarter of the galaxy radius from the center - into a supermassive black hole with mass <span class="highlight">Singular Mass</span> (default 150,000) and zeroes its velocity. If a black hole already exists, its original stellar mass is restored, so the simulation keeps a single black hole. Because the black hole appears inside the visible disk, it immediately scatters nearby stars as it plunges toward the nucleus, often ejecting them via the gravitational slingshot effect.</p>
+    <p>Clicking <span class="highlight">"Inject Black Hole"</span> turns a random disk particle into a supermassive black hole with mass <span class="highlight">Singular Mass</span> (default 150,000) and zeroes its velocity. If a black hole already exists, its original stellar mass is restored, so the simulation keeps a single black hole. Because the black hole can appear anywhere in the disk, it immediately scatters nearby stars as it plunges toward the nucleus, often ejecting them via the gravitational slingshot effect.</p>
     <h3>ENERGY & STABILITY MONITORING</h3>
     <p>Total mechanical energy is computed on-the-fly by a dedicated web worker:</p>
     <div class="equation">${renderFormula(eq.energy)}</div>
@@ -246,13 +246,13 @@ export async function buildExplanations() {
     <div class="equation">${renderFormula(eq.x_new)}</div>
     <p>A larger ${renderInline("\\Delta t")} makes the simulation run faster but increases the error, visible as a rise in the <span class="highlight">Energy Drift</span> number.</p>
     <h3>GALACTIC CENTER & BLACK HOLE</h3>
-    <p>The simulation begins with a central heavy particle (mass 20,000) representing a galactic nucleus. It pulls on the other stars like any other body. The black hole sprite appears when you inject a black hole. Pressing <span class="highlight">"Inject Black Hole"</span> turns a particle in the crowded inner disk into a supermassive black hole (default 150,000) and restores the previous black hole, if any, to a normal star. This often flings nearby stars outward at high speed.</p>
+    <p>The simulation begins with a central heavy particle (mass 20,000) representing a galactic nucleus. It pulls on the other stars like any other body. The black hole sprite appears when you inject a black hole. Pressing <span class="highlight">"Inject Black Hole"</span> turns a random disk particle into a supermassive black hole (default 150,000) and restores the previous black hole, if any, to a normal star. This often flings nearby stars outward at high speed.</p>
     <h3>CONTROLS</h3>
     <p><span class="highlight">G:</span> Scales the strength of gravity.</p>
     <p><span class="highlight">ε (softening):</span> Prevents unrealistically large accelerations during close encounters.</p>
     <p><span class="highlight">Δt:</span> Time step; decreasing it improves accuracy.</p>
     <p><span class="highlight">Sub-steps per frame:</span> Divides Δt into smaller increments for better accuracy without slowing visual playback.</p>
-    <p><span class="highlight">Inject Black Hole:</span> Injects a supermassive black hole into the inner disk.</p>
+    <p><span class="highlight">Inject Black Hole:</span> Injects a supermassive black hole at a random disk particle.</p>
   `,
         middle: `
     <p>A computer model of a galaxy, explained with <strong>Algebra I & II</strong> and introductory physical science. No calculus needed!</p>
@@ -268,7 +268,7 @@ export async function buildExplanations() {
     <h3>WHY SOFTENING?</h3>
     <p>When stars get extremely close, the force would become enormous. We add a small number ε (epsilon) to the distance to keep everything stable and realistic.</p>
     <h3>GALAXY CENTER</h3>
-    <p>A very heavy star sits at the center (far heavier than a normal star). It pulls on all the other stars, keeping the galaxy together. A black hole picture appears when you inject a black hole. Pressing <span class="highlight">"Inject Black Hole"</span> turns a star in the crowded inner disk into an even heavier black hole, which can fling other stars away.</p>
+    <p>A very heavy star sits at the center (far heavier than a normal star). It pulls on all the other stars, keeping the galaxy together. A black hole picture appears when you inject a black hole. Pressing <span class="highlight">"Inject Black Hole"</span> turns a random star in the disk into an even heavier black hole, which can fling other stars away.</p>
     <h3>SLIDERS & BUTTONS</h3>
     <p><span class="highlight">G:</span> Strength of gravity.</p>
     <p><span class="highlight">ε (softening):</span> Smooths out close encounters.</p>
@@ -284,7 +284,7 @@ export async function buildExplanations() {
     <h3>HOW DOES THE SIMULATION MOVE STARS?</h3>
     <p>The computer looks at all stars, calculates how hard they pull on each other, and nudges each star by a tiny amount. It does this over and over, like a flipbook, to create smooth motion.</p>
     <h3>THE HEAVY STAR IN THE MIDDLE</h3>
-    <p>A very heavy star sits at the center, like in a real galaxy. A black hole picture appears when you inject a black hole. Pressing <span class="highlight">"Inject Black Hole"</span> makes a star near the middle of the galaxy super-heavy, which can throw other stars outward.</p>
+    <p>A very heavy star sits at the center, like in a real galaxy. A black hole picture appears when you inject a black hole. Pressing <span class="highlight">"Inject Black Hole"</span> makes a random star in the disk super-heavy, which can throw other stars outward.</p>
     <h3>SLIDERS & BUTTONS</h3>
     <p><span class="highlight">G:</span> Strength of gravity.</p>
     <p><span class="highlight">ε (epsilon):</span> Prevents stars from shooting away when too close.</p>
