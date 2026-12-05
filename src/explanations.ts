@@ -1,5 +1,4 @@
 // src/explanations.ts
-import katex from "katex";
 import "katex/dist/katex.min.css";
 import pkg from "../package.json";
 
@@ -23,16 +22,11 @@ export async function runMermaidDiagrams(nodes: HTMLElement[]): Promise<void> {
     await mermaid.default.run({ nodes });
 }
 
-export function renderFormula(tex: string, displayMode: boolean = true): string {
-    try {
-        return katex.renderToString(tex, { displayMode, throwOnError: false });
-    } catch (e) {
-        return `<span style="color:red">${tex}</span>`;
-    }
-}
+let katexPromise: Promise<typeof import("katex")> | null = null;
 
-export function renderInline(tex: string): string {
-    return renderFormula(tex, false);
+function loadKatex(): Promise<typeof import("katex")> {
+    katexPromise ??= import("katex");
+    return katexPromise;
 }
 
 function mermaidDiagram(code: string): string {
@@ -196,8 +190,19 @@ sequenceDiagram
     Main->>Main: ParticleSystem.update()
 `;
 
-export const explanations = {
-    advanced: `
+export async function buildExplanations() {
+    const katex = (await loadKatex()).default;
+    const renderFormula = (tex: string, displayMode: boolean = true): string => {
+        try {
+            return katex.renderToString(tex, { displayMode, throwOnError: false });
+        } catch {
+            return `<span style="color:red">${tex}</span>`;
+        }
+    };
+    const renderInline = (tex: string): string => renderFormula(tex, false);
+
+    return {
+        advanced: `
     <p>A high-performance N-body galaxy simulation built for <strong>AP Physics C: Mechanics</strong> and <strong>AP Calculus BC</strong>. It combines a symplectic integrator, rigorous vector calculus, and modern GPU acceleration to deliver physically accurate orbits and real-time interactivity.</p>
     <h3>PHYSICS FOUNDATION</h3>
     <p><span class="highlight">Newton's Law of Universal Gravitation</span> in vector form: every pair of particles attracts each other along the line joining them. The magnitude is proportional to the product of their masses and inversely proportional to the square of their separation.</p>
@@ -226,7 +231,7 @@ export const explanations = {
     <h3>PARALLEL & GPU ACCELERATION</h3>
     <p>The ${renderInline("O(N^2)")} force calculation is the bottleneck. On <strong>WebGPU-capable browsers</strong> the entire integration - acceleration, half-kick, drift - runs on the GPU via custom WGSL compute shaders. Each integration stage is encoded into a command buffer and submitted in sequence, minimizing CPU-GPU synchronization overhead. On unsupported browsers, the simulation falls back to a multi-threaded CPU implementation using <span class="highlight">Web Workers</span> and, when the page is cross-origin isolated, <span class="highlight">SharedArrayBuffer</span>. Both paths implement the same physics; floating-point summation order can differ, so results are numerically equivalent rather than bit-identical. The GPU path delivers a dramatic speed-up, allowing smooth playback at higher particle counts (up to 20,000).</p>
   `,
-    intermediate: `
+        intermediate: `
     <p>A multi-threaded particle simulation designed for <strong>AP Physics 1</strong> and <strong>AP Calculus AB</strong>. The core concepts are presented without vector calculus notation, though the underlying engine uses full 3D vectors.</p>
     <h3>PHYSICS (AP Physics 1)</h3>
     <p><span class="highlight">Newton's Law of Universal Gravitation</span>: The attractive force between two point masses is proportional to the product of their masses and inversely proportional to the square of the distance between them.</p>
@@ -249,7 +254,7 @@ export const explanations = {
     <p><span class="highlight">Sub-steps per frame:</span> Divides Δt into smaller increments for better accuracy without slowing visual playback.</p>
     <p><span class="highlight">Inject Black Hole:</span> Transforms the farthest particle into a supermassive black hole.</p>
   `,
-    middle: `
+        middle: `
     <p>A computer model of a galaxy, explained with <strong>Algebra I & II</strong> and introductory physical science. No calculus needed!</p>
     <h3>GRAVITY: THE INVERSE-SQUARE LAW</h3>
     <p>The gravitational force between two objects depends on their masses and the distance. If you double the distance, the force falls to one-quarter. That is an <span class="highlight">inverse-square relationship</span>.</p>
@@ -270,7 +275,7 @@ export const explanations = {
     <p><span class="highlight">Δt:</span> Size of each time nudge; smaller gives smoother motion.</p>
     <p><span class="highlight">Inject Black Hole:</span> Creates a super-heavy object that warps nearby orbits.</p>
   `,
-    basic: `
+        basic: `
     <p>Watch stars orbit under gravity! No math required - just play and explore.</p>
     <h3>WHAT IS GRAVITY?</h3>
     <p>Gravity pulls things together. <span class="highlight">More mass = stronger pull. Closer together = stronger pull.</span></p>
@@ -288,7 +293,7 @@ export const explanations = {
     <h3>COLORS</h3>
     <p>Stars glow with warm yellow-white colors when moving slowly, and become bright blue-white when moving very fast. The colors come from a map inspired by thermal (black-body) radiation - hotter = bluer, cooler = more yellow.</p>
   `,
-    tech: `
+        tech: `
     <h3>RENDERING & VISUALS</h3>
     <p>${badge("Three.js", "three")}</p>
     <p>The galaxy is rendered with <strong>Points</strong> using custom GLSL shaders. Each star is a tiny sprite texture with diffraction spikes. The color of each star is driven by its <strong>kinetic energy</strong> (${renderInline("v^2")}), mapped through a <span class="highlight">chroma-js</span> yellow-white-blue scale, giving a physically motivated glow: slow stars appear warm, fast stars become blue-white.</p>
@@ -344,4 +349,5 @@ export const explanations = {
 ${depList}
     </ul>
   `,
-};
+    };
+}
