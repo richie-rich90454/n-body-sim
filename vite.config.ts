@@ -1,4 +1,10 @@
 import { defineConfig } from "vite";
+
+const isolationHeaders = {
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Embedder-Policy": "require-corp",
+};
+
 export default defineConfig({
     base: "/n-body-sim/",
     build: {
@@ -10,7 +16,6 @@ export default defineConfig({
             output: {
                 manualChunks: (id) => {
                     if (id.includes("node_modules/three")) return "three";
-                    if (id.includes("node_modules/postprocessing")) return "postprocessing";
                     if (id.includes("node_modules/katex")) return "katex";
                     if (id.includes("node_modules/lil-gui")) return "lil-gui";
                     if (id.includes("node_modules/chroma-js")) return "chroma-js";
@@ -47,9 +52,9 @@ export default defineConfig({
         plugins: () => [],
     },
     server: {
-        headers: {
-            "Cross-Origin-Opener-Policy": "same-origin",
-            "Cross-Origin-Embedder-Policy": "require-corp",
-        },
+        headers: isolationHeaders,
+    },
+    preview: {
+        headers: isolationHeaders,
     },
 });
