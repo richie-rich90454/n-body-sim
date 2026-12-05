@@ -57,7 +57,10 @@ export class UIController {
             .name("Singular Mass");
         this.addTooltip(massCtrl, "Mass to assign to the injected black hole (default 150000)");
         const injectCtrl = phys.add(this.config, "injectBlackHole").name("Inject Black Hole");
-        this.addTooltip(injectCtrl, "Turn the farthest particle into a supermassive black hole");
+        this.addTooltip(
+            injectCtrl,
+            "Inject a supermassive black hole into the dense inner disk, about one quarter of the galaxy radius from the center",
+        );
         const resetCtrl = phys.add(this.config, "resetGalaxy").name("Reset Galaxy");
         this.addTooltip(resetCtrl, "Restart the simulation with the current particle count");
         phys.open();
