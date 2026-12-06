@@ -3,8 +3,9 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="color-scheme" content="dark" />
 
-        <title>N-Body Gravitational Dynamics | Multi-Threaded Physics Simulation</title>
+        <title>N-body gravitational dynamics</title>
         <meta
             name="description"
             content="A high-performance N-body gravitational simulation built with pure TypeScript and Web Workers. Demonstrates Newtonian mechanics, numerical integration, and parallel computing. Ideal for AP Physics, Calculus, and CPU benchmarking."
@@ -16,7 +17,7 @@
         <meta name="author" content="Richard's Blogs" />
         <meta name="robots" content="index, follow" />
 
-        <meta property="og:title" content="N-Body Gravitational Dynamics" />
+        <meta property="og:title" content="N-body gravitational dynamics" />
         <meta
             property="og:description"
             content="Interactive multi-threaded N-body simulation demonstrating Newtonian gravity and numerical integration."
@@ -25,56 +26,69 @@
         <meta property="og:image" content="/favicon.png" />
 
         <link rel="shortcut icon" href="/favicon.png" type="image/x-icon" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <link
-            href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap"
-            rel="stylesheet"
-        />
         <link rel="stylesheet" href="/src/style.css" />
     </head>
 
     <body>
-        <header>
-            <div id="info">N-BODY GRAVITATIONAL SIMULATION</div>
+        <header id="app-header">
+            <div id="info">N-body gravitational dynamics</div>
+            <button id="info-button" type="button" aria-label="Open information panel">
+                About
+            </button>
         </header>
 
-        <div id="stats">
-            <div>
-                FPS:
-                <span id="fps-display">--</span>
-            </div>
-            <div>
-                FRAME:
+        <div id="stats" aria-label="Performance metrics">
+            <span class="stat-label">fps</span>
+            <span class="stat-value" id="fps-display">--</span>
+            <span class="stat-label">frame</span>
+            <span class="stat-value">
                 <span id="frame-time">0.0</span>
                 ms
-            </div>
-            <div>
-                ENERGY DRIFT:
-                <span id="energy-drift">0.000</span>
-                %
-            </div>
+            </span>
+            <span class="stat-label">energy drift</span>
+            <span class="stat-value" id="energy-drift">0.000%</span>
         </div>
 
-        <div id="info-button" aria-label="Open information panel">?</div>
-
         <div id="modal-overlay">
-            <div id="modal-content" role="dialog" aria-label="Simulation information">
+            <div
+                id="modal-content"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Simulation information"
+            >
                 <div id="modal-header">
-                    <h2>N-BODY GRAVITATIONAL DYNAMICS</h2>
-                    <button id="modal-close" aria-label="Close panel">&#x2715;</button>
+                    <h2>N-body gravitational dynamics</h2>
+                    <button id="modal-close" type="button" aria-label="Close panel">
+                        &#x2715;
+                    </button>
                 </div>
 
                 <div class="tab-container" role="tablist">
-                    <button class="tab-btn active" data-level="advanced" role="tab">
+                    <button
+                        class="tab-btn active"
+                        data-level="advanced"
+                        role="tab"
+                        aria-selected="true"
+                    >
                         AP Physics C / Calc BC
                     </button>
-                    <button class="tab-btn" data-level="intermediate" role="tab">
+                    <button
+                        class="tab-btn"
+                        data-level="intermediate"
+                        role="tab"
+                        aria-selected="false"
+                    >
                         AP Physics 1 / Calc AB
                     </button>
-                    <button class="tab-btn" data-level="middle" role="tab">Middle School</button>
-                    <button class="tab-btn" data-level="basic" role="tab">Elementary School</button>
-                    <button class="tab-btn" data-level="tech" role="tab">Tech Stack</button>
+                    <button class="tab-btn" data-level="middle" role="tab" aria-selected="false">
+                        Middle school
+                    </button>
+                    <button class="tab-btn" data-level="basic" role="tab" aria-selected="false">
+                        Elementary school
+                    </button>
+                    <button class="tab-btn" data-level="tech" role="tab" aria-selected="false">
+                        Tech stack
+                    </button>
                 </div>
 
                 <div id="modal-body">
