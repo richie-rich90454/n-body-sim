@@ -7,8 +7,12 @@ export function computeAccelerations(
     softeningSq: number,
     startIdx: number = 0,
     endIdx: number = count,
+    out?: Float32Array,
 ): Float32Array {
-    const accel = new Float32Array(count * 3);
+    // Rows are packed from startIdx: row k belongs to particle startIdx + k.
+    const length = (count - startIdx) * 3;
+    const accel = out && out.length === length ? out : new Float32Array(length);
+    if (accel === out) accel.fill(0);
     if (endIdx > startIdx && count > 0) {
         for (let i = startIdx; i < endIdx; i++) {
             const i7 = i * STRIDE;
@@ -16,7 +20,7 @@ export function computeAccelerations(
             const py = data[i7 + 1];
             const pz = data[i7 + 2];
             const mi = data[i7 + 6];
-            const i3 = i * 3;
+            const i3 = (i - startIdx) * 3;
             for (let j = i + 1; j < count; j++) {
                 const j7 = j * STRIDE;
                 const dx = data[j7] - px;
@@ -32,7 +36,7 @@ export function computeAccelerations(
                 accel[i3] += axc;
                 accel[i3 + 1] += ayc;
                 accel[i3 + 2] += azc;
-                const j3 = j * 3;
+                const j3 = (j - startIdx) * 3;
                 const ratio = mi / mj;
                 accel[j3] -= axc * ratio;
                 accel[j3 + 1] -= ayc * ratio;

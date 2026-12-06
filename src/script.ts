@@ -8,8 +8,9 @@ import {
     injectBlackHole,
     resetGalaxy,
     getEnergyDrift,
+    updateEnergyMetrics,
 } from "./simulation";
-import { injectExplanations, setupModalAndTabs } from "./ui";
+import { setupModalAndTabs } from "./ui";
 import { UIController } from "./visuals/UIController";
 
 config.injectBlackHole = injectBlackHole;
@@ -27,6 +28,7 @@ config.resetGalaxy = resetGalaxy;
         const loop = async () => {
             while (true) {
                 await stepOnce();
+                updateEnergyMetrics();
                 steps++;
                 totalSteps++;
                 const now = performance.now();
@@ -46,7 +48,6 @@ config.resetGalaxy = resetGalaxy;
     } else {
         await createSimulation(config.particleCount);
         new UIController(config);
-        injectExplanations();
         setupModalAndTabs();
         setupResizeHandler();
         animationLoop();

@@ -6,8 +6,8 @@ The following versions of **N-Body Gravitational Dynamics** are currently suppor
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 1.x.x   | :white_check_mark: |
-| < 1.0   | :x:                |
+| 4.x.x   | :white_check_mark: |
+| < 4.0   | :x:                |
 
 > Only the latest stable release on the `main` branch is actively maintained. Older versions are not guaranteed to receive patches.
 
@@ -67,7 +67,7 @@ Users and developers should:
 
 - Use a modern, up-to-date browser
 - Avoid running untrusted builds or forks
-- Keep dependencies up to date (`npm audit`)
+- Keep dependencies up to date (`bun audit`)
 - Serve the app over HTTPS when deployed
 
 ---

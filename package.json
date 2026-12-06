@@ -1,8 +1,7 @@
 {
     "name": "nbody-sim",
     "version": "4.0.0",
-    "description": "",
-    "main": "index.js",
+    "description": "WebGPU-accelerated N-body galaxy simulation with a multi-threaded CPU fallback",
     "scripts": {
         "dev": "vite",
         "build": "vite build",
@@ -16,29 +15,47 @@
         "test": "vitest run",
         "test:watch": "vitest"
     },
-    "keywords": [],
+    "keywords": [
+        "nbody",
+        "gravity",
+        "simulation",
+        "webgpu",
+        "three.js",
+        "typescript",
+        "physics"
+    ],
     "author": "richie-rich90454",
     "license": "MIT",
+    "homepage": "https://richie-rich90454.github.io/n-body-sim/",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/richie-rich90454/n-body-sim.git"
+    },
+    "bugs": {
+        "url": "https://github.com/richie-rich90454/n-body-sim/issues"
+    },
     "type": "module",
+    "engines": {
+        "node": ">=20.19"
+    },
     "dependencies": {
-        "chroma-js": "^3.2.0",
-        "katex": "^0.17.0",
+        "chroma-js": "^3.3.0",
+        "katex": "^0.19.1",
         "lil-gui": "^0.21.0",
-        "mermaid": "^11.16.0",
-        "postprocessing": "^6.39.2",
-        "three": "^0.185.1"
+        "mermaid": "^12.4.1",
+        "three": "^0.187.0"
     },
     "devDependencies": {
-        "@types/chroma-js": "^3.1.2",
-        "@types/katex": "^0.16.8",
-        "@types/three": "^0.185.1",
-        "@webgpu/types": "^0.1.71",
-        "oxfmt": "^0.59.0",
+        "@types/chroma-js": "^3.1.3",
+        "@types/node": "^26.6.11",
+        "@types/three": "^0.187.0",
+        "@webgpu/types": "^0.1.74",
+        "oxfmt": "^0.81.0",
         "typescript": "^7.0.2",
-        "vite": "^8.1.4",
-        "vitest": "^4.1.10"
+        "vite": "^8.4.1",
+        "vitest": "^5.1.2"
     },
     "overrides": {
-        "dompurify": "^3.4.12"
+        "dompurify": "^3.5.1"
     }
 }

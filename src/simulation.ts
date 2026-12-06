@@ -4,7 +4,7 @@ import { createWebGPUForce, computeFullStep, WebGPUForce } from "./simulation/We
 import { SceneRenderer } from "./visuals/SceneRenderer";
 import { ParticleSystem } from "./visuals/ParticleSystem";
 import { PostFX } from "./visuals/PostFX";
-import { UIController, SimConfig } from "./visuals/UIController";
+import { SimConfig } from "./visuals/UIController";
 import { showSharedArrayBufferNotice, updateEnergyDisplay, updateFPSDisplay } from "./ui";
 import { RotCurve } from "./visuals/RotCurve";
 
@@ -35,26 +35,36 @@ let particleSystem: ParticleSystem;
 let simManager: SimulationManager | null = null;
 let webgpuForce: WebGPUForce | null = null;
 let useGPU = false;
-let useSharedMemory = false;
 let blackHoleIndex = 0;
-let blackHoleActive = false;
-let initialEnergy = 0;
+let blackHoleOriginalMass = 0;
+let initialEnergy: number | null = null;
 let energyDrift = 0;
 let lastEnergyCheck = performance.now();
 let rotCurve: RotCurve;
 
 let renderBuffer: Float32Array;
 let physicsBuffer: Float32Array;
-let accelArray: Float32Array;
 
 let physicsBusy = false;
 let resetPending = false;
-let pendingInjection: { index: number; mass: number } | null = null;
+let pendingInjection: {
+    index: number;
+    mass: number;
+    previousIndex: number;
+    previousMass: number;
+} | null = null;
 let gpuNeedsUpload = true;
 
 let energyWorker: Worker | null = null;
 let energyPending = false;
+let energyResetPending = false;
 let latestEnergy: number | null = null;
+
+let simulationGeneration = 0;
+let queuedParticleCount: number | null = null;
+let creationPromise: Promise<void> | null = null;
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 function sanitizeBuffer(data: Float32Array) {
     for (let i = 0; i < data.length; i++) {
@@ -66,6 +76,9 @@ function sanitizeBuffer(data: Float32Array) {
 
 function initEnergyWorker(buffer: ArrayBufferLike) {
     if (energyWorker) energyWorker.terminate();
+    energyPending = false;
+    energyResetPending = false;
+    latestEnergy = null;
     energyWorker = new Worker(new URL("./simulation/energy.worker.ts", import.meta.url), {
         type: "module",
     });
@@ -77,48 +90,88 @@ function initEnergyWorker(buffer: ArrayBufferLike) {
     });
     energyWorker.onmessage = (e) => {
         const msg = e.data;
-        if (msg.type === "energy") {
-            latestEnergy = msg.energy;
-            energyPending = false;
+        if (msg.type !== "energy") return;
+        energyPending = false;
+        if (energyResetPending) {
+            energyResetPending = false;
+            requestEnergyCalculation();
+            return;
         }
+        latestEnergy = msg.energy;
+    };
+    energyWorker.onerror = (event) => {
+        console.error("Energy worker failed:", event.message);
+        energyPending = false;
     };
 }
 
 function requestEnergyCalculation() {
-    if (!energyWorker || energyPending) return;
-    if (!useSharedMemory && renderBuffer) {
-        energyWorker.postMessage({ type: "data", particles: renderBuffer });
-    }
+    if (!energyWorker || energyPending || !renderBuffer) return;
+    energyWorker.postMessage({ type: "data", particles: renderBuffer.slice() });
     energyPending = true;
     energyWorker.postMessage({ type: "compute" });
 }
 
+export function updateEnergyMetrics(now: number = performance.now()) {
+    if (latestEnergy !== null) {
+        const currentEnergy = latestEnergy;
+        latestEnergy = null;
+        if (initialEnergy === null || initialEnergy === 0) {
+            initialEnergy = currentEnergy;
+            energyDrift = 0;
+        } else {
+            energyDrift = Math.abs((currentEnergy - initialEnergy) / initialEnergy) * 100;
+        }
+        updateEnergyDisplay(energyDrift);
+    }
+
+    if (now - lastEnergyCheck > 500) {
+        lastEnergyCheck = now;
+        requestEnergyCalculation();
+    }
+}
+
 function resetEnergyBaseline() {
+    initialEnergy = null;
+    energyDrift = 0;
+    latestEnergy = null;
+    updateEnergyDisplay(0);
     if (!energyWorker) return;
     energyWorker.postMessage({
         type: "params",
         G: config.gravitationalConstant,
         softeningSq: config.softeningEpsilon * config.softeningEpsilon,
     });
+    if (energyPending) {
+        energyResetPending = true;
+        return;
+    }
     requestEnergyCalculation();
+}
+
+function setParticleMass(index: number, mass: number) {
+    renderBuffer[index * STRIDE + 6] = mass;
+    physicsBuffer[index * STRIDE + 6] = mass;
+    if (!useGPU && simManager) simManager.setParticleMass(index, mass);
 }
 
 function applyBlackHoleInjection(): void {
     if (!pendingInjection) return;
-    const index = pendingInjection.index;
-    const mass = pendingInjection.mass;
+    const { index, mass, previousIndex, previousMass } = pendingInjection;
+    const originalMass = index === previousIndex ? previousMass : renderBuffer[index * STRIDE + 6];
+    if (previousIndex > 0 && previousIndex !== index) {
+        setParticleMass(previousIndex, previousMass);
+    }
     blackHoleIndex = index;
-    blackHoleActive = true;
-    renderBuffer[index * STRIDE + 6] = mass;
+    blackHoleOriginalMass = originalMass;
+    setParticleMass(index, mass);
     renderBuffer[index * STRIDE + 3] = 0;
     renderBuffer[index * STRIDE + 4] = 0;
     renderBuffer[index * STRIDE + 5] = 0;
-    physicsBuffer[index * STRIDE + 6] = mass;
     physicsBuffer[index * STRIDE + 3] = 0;
     physicsBuffer[index * STRIDE + 4] = 0;
     physicsBuffer[index * STRIDE + 5] = 0;
     if (!useGPU && simManager) {
-        simManager.setParticleMass(index, mass);
         simManager.particleData[index * STRIDE + 3] = 0;
         simManager.particleData[index * STRIDE + 4] = 0;
         simManager.particleData[index * STRIDE + 5] = 0;
@@ -128,19 +181,23 @@ function applyBlackHoleInjection(): void {
     resetEnergyBaseline();
 }
 
-async function destroyWebGPU() {
-    if (webgpuForce) {
-        const { device } = webgpuForce;
-        webgpuForce = null;
-        device.destroy();
-    }
+function destroyWebGPU() {
+    if (!webgpuForce) return;
+    const { device } = webgpuForce;
+    webgpuForce = null;
+    device.destroy();
 }
 
 function fallbackToCPU(reason: string): void {
+    if (!useGPU && simManager) return;
     console.warn("Falling back to CPU physics:", reason);
     useGPU = false;
     destroyWebGPU();
     if (renderBuffer) {
+        if (simManager) {
+            simManager.terminate();
+            simManager = null;
+        }
         const workerCount = navigator.hardwareConcurrency || 4;
         simManager = new SimulationManager(renderBuffer, workerCount);
         simManager.onUpdate = function (data) {
@@ -152,53 +209,49 @@ function fallbackToCPU(reason: string): void {
     physicsBusy = false;
 }
 
-export async function createSimulation(particleCount: number) {
+async function createSimulationInternal(particleCount: number) {
+    simulationGeneration++;
     while (physicsBusy) {
-        await new Promise((resolve) => setTimeout(resolve, 1));
+        await sleep(1);
     }
-    await destroyWebGPU();
+    destroyWebGPU();
     if (simManager) {
         simManager.terminate();
         simManager = null;
     }
 
-    useSharedMemory =
+    const sharedMemory =
         typeof SharedArrayBuffer !== "undefined" && window.crossOriginIsolated === true;
-    if (!useSharedMemory) {
-        showSharedArrayBufferNotice();
-    }
 
     const initialData = initializeGalaxy(particleCount, GALAXY_RADIUS, config.seed);
     const workerCount = navigator.hardwareConcurrency || 4;
 
     let gpuForce: WebGPUForce | null = null;
     try {
-        gpuForce = await createWebGPUForce(
-            initialData.buffer as ArrayBuffer,
-            initialData.length / STRIDE,
-        );
+        gpuForce = await createWebGPUForce(particleCount);
     } catch (err) {
         console.warn("WebGPU init failed, falling back to CPU:", err);
         gpuForce = null;
     }
     if (gpuForce) {
+        const force = gpuForce;
+        const generation = simulationGeneration;
         useGPU = true;
-        webgpuForce = gpuForce;
-        webgpuForce.device.lost.then(function (info) {
+        webgpuForce = force;
+        force.device.lost.then(function (info) {
             console.warn("WebGPU device lost:", info);
-            if (!useGPU) return;
+            if (webgpuForce !== force || generation !== simulationGeneration) return;
             fallbackToCPU("device lost: " + info.message);
         });
         renderBuffer = new Float32Array(initialData);
         physicsBuffer = new Float32Array(initialData.length);
-        accelArray = new Float32Array((physicsBuffer.length / STRIDE) * 3);
         gpuNeedsUpload = true;
     } else {
         useGPU = false;
+        if (!sharedMemory) showSharedArrayBufferNotice();
         simManager = new SimulationManager(initialData, workerCount);
         renderBuffer = simManager.particleData;
         physicsBuffer = new Float32Array(initialData.length);
-        accelArray = new Float32Array((renderBuffer.length / STRIDE) * 3);
         simManager.onUpdate = (data) => {
             sanitizeBuffer(data);
             renderBuffer = data;
@@ -215,25 +268,45 @@ export async function createSimulation(particleCount: number) {
         if (particleSystem.backgroundStars) renderer.scene.remove(particleSystem.backgroundStars);
         particleSystem.dispose();
     }
-    if (typeof window !== "undefined" && !document.hidden) {
-        particleSystem = new ParticleSystem(particleCount);
-        renderer.scene.add(particleSystem.points);
-        renderer.scene.add(particleSystem.bulgePoints);
-        renderer.scene.add(particleSystem.dustPoints);
-        renderer.scene.add(particleSystem.haloPoints);
-        if (particleSystem.blackHoleSprite) renderer.scene.add(particleSystem.blackHoleSprite);
-        if (particleSystem.backgroundStars) renderer.scene.add(particleSystem.backgroundStars);
-    }
+    particleSystem = new ParticleSystem(particleCount);
+    renderer.scene.add(particleSystem.points);
+    renderer.scene.add(particleSystem.bulgePoints);
+    renderer.scene.add(particleSystem.dustPoints);
+    renderer.scene.add(particleSystem.haloPoints);
+    if (particleSystem.blackHoleSprite) renderer.scene.add(particleSystem.blackHoleSprite);
+    if (particleSystem.backgroundStars) renderer.scene.add(particleSystem.backgroundStars);
 
     const energyBuf = useGPU ? initialData.buffer : simManager!.particleData.buffer;
     initEnergyWorker(energyBuf);
 
     blackHoleIndex = 0;
-    blackHoleActive = false;
+    blackHoleOriginalMass = 0;
     pendingInjection = null;
-    physicsBusy = false;
     resetEnergyBaseline();
     if (!rotCurve && particleSystem) rotCurve = new RotCurve();
+}
+
+export function createSimulation(particleCount: number): Promise<void> {
+    queuedParticleCount = particleCount;
+    resetPending = true;
+    if (creationPromise) return creationPromise;
+
+    creationPromise = (async () => {
+        try {
+            while (queuedParticleCount !== null) {
+                const count = queuedParticleCount;
+                queuedParticleCount = null;
+                await createSimulationInternal(count);
+            }
+        } catch (err) {
+            console.error("Simulation reset failed:", err);
+        } finally {
+            queuedParticleCount = null;
+            resetPending = false;
+            creationPromise = null;
+        }
+    })();
+    return creationPromise;
 }
 
 export async function stepOnce(): Promise<void> {
@@ -243,7 +316,6 @@ export async function stepOnce(): Promise<void> {
     const effectiveDt = config.timeStep * config.timeScale;
     const subSteps = config.integrationSteps;
     const subDt = effectiveDt / subSteps;
-    const count = renderBuffer.length / STRIDE;
     const G = config.gravitationalConstant;
     const softSq = config.softeningEpsilon * config.softeningEpsilon;
 
@@ -253,11 +325,10 @@ export async function stepOnce(): Promise<void> {
     }
 
     physicsBusy = true;
-    physicsBuffer.set(renderBuffer);
-
-    if (useGPU && webgpuForce) {
-        try {
-            await computeFullStep(
+    try {
+        if (useGPU && webgpuForce) {
+            physicsBuffer.set(renderBuffer);
+            const gotResult = await computeFullStep(
                 webgpuForce,
                 physicsBuffer,
                 G,
@@ -268,24 +339,30 @@ export async function stepOnce(): Promise<void> {
                 config.integrator,
                 true,
             );
-            sanitizeBuffer(physicsBuffer);
-            const tmp = renderBuffer;
-            renderBuffer = physicsBuffer;
-            physicsBuffer = tmp;
-            if (particleSystem)
-                particleSystem.update(renderBuffer, config.particleSize, blackHoleIndex);
-            physicsBusy = false;
-        } catch (err) {
-            fallbackToCPU("computeFullStep failed in stepOnce: " + err);
+            if (gotResult) {
+                gpuNeedsUpload = false;
+                sanitizeBuffer(physicsBuffer);
+                const tmp = renderBuffer;
+                renderBuffer = physicsBuffer;
+                physicsBuffer = tmp;
+                if (particleSystem)
+                    particleSystem.update(renderBuffer, config.particleSize, blackHoleIndex);
+            }
+        } else if (!useGPU && simManager) {
+            simManager.step({
+                G,
+                DT: effectiveDt,
+                SOFTENING: config.softeningEpsilon,
+                STEPS: subSteps,
+                INTEGRATOR: config.integrator,
+            });
+            await simManager.waitForIdle();
+        } else {
+            fallbackToCPU("WebGPU force unavailable");
         }
-    } else if (!useGPU && simManager) {
-        simManager.step({
-            G,
-            DT: effectiveDt,
-            SOFTENING: config.softeningEpsilon,
-            STEPS: subSteps,
-            INTEGRATOR: config.integrator,
-        });
+    } catch (err) {
+        fallbackToCPU("computeFullStep failed in stepOnce: " + err);
+    } finally {
         physicsBusy = false;
     }
 }
@@ -310,23 +387,7 @@ export function animationLoop() {
         updateFPSDisplay(fps.toString(), deltaTime.toFixed(2));
     }
 
-    if (latestEnergy !== null) {
-        const currentEnergy = latestEnergy;
-        latestEnergy = null;
-        if (initialEnergy === 0) {
-            initialEnergy = currentEnergy;
-            energyDrift = 0;
-            updateEnergyDisplay(0);
-        } else {
-            energyDrift = Math.abs((currentEnergy - initialEnergy) / initialEnergy) * 100;
-        }
-        updateEnergyDisplay(energyDrift);
-    }
-
-    if (now - lastEnergyCheck > 500) {
-        lastEnergyCheck = now;
-        requestEnergyCalculation();
-    }
+    updateEnergyMetrics(now);
 
     const cameraPos = renderer.camera.position;
     const distToCenter = Math.sqrt(
@@ -337,18 +398,22 @@ export function animationLoop() {
 
     renderer.controls.autoRotate = config.autoRotate && !config.isPaused;
 
-    if (!config.isPaused && useGPU && !physicsBusy && !resetPending) {
+    const force = webgpuForce;
+    if (!config.isPaused && !resetPending && pendingInjection) {
+        applyBlackHoleInjection();
+        gpuNeedsUpload = true;
+    }
+    if (!config.isPaused && !resetPending && useGPU && !force) {
+        fallbackToCPU("WebGPU force unavailable");
+    }
+
+    if (!config.isPaused && useGPU && force && !physicsBusy && !resetPending) {
         const effectiveDt = config.timeStep * config.timeScale;
         const subSteps = config.integrationSteps;
         const subDt = effectiveDt / subSteps;
-        const count = renderBuffer.length / STRIDE;
         const G = config.gravitationalConstant;
         const softSq = config.softeningEpsilon * config.softeningEpsilon;
-
-        if (pendingInjection) {
-            applyBlackHoleInjection();
-            gpuNeedsUpload = true;
-        }
+        const generation = simulationGeneration;
 
         physicsBusy = true;
         const uploadData: Float32Array | null = gpuNeedsUpload ? physicsBuffer : null;
@@ -356,10 +421,10 @@ export function animationLoop() {
             physicsBuffer.set(renderBuffer);
         }
 
-        (async () => {
+        void (async () => {
             try {
                 const gotResult = await computeFullStep(
-                    webgpuForce!,
+                    force,
                     uploadData,
                     G,
                     softSq,
@@ -369,6 +434,7 @@ export function animationLoop() {
                     config.integrator,
                     false,
                 );
+                if (generation !== simulationGeneration) return;
                 gpuNeedsUpload = false;
                 if (gotResult) {
                     sanitizeBuffer(physicsBuffer);
@@ -377,12 +443,18 @@ export function animationLoop() {
                     physicsBuffer = tmp;
                     particleSystem.update(renderBuffer, config.particleSize, blackHoleIndex);
                 }
-                physicsBusy = false;
             } catch (err) {
-                fallbackToCPU("computeFullStep failed: " + err);
+                if (generation !== simulationGeneration) return;
+                try {
+                    fallbackToCPU("computeFullStep failed: " + err);
+                } catch (fallbackErr) {
+                    console.error("CPU fallback failed:", fallbackErr);
+                }
+            } finally {
+                physicsBusy = false;
             }
         })();
-    } else if (!config.isPaused && !useGPU && simManager) {
+    } else if (!config.isPaused && !resetPending && !useGPU && simManager) {
         simManager.step({
             G: config.gravitationalConstant,
             DT: config.timeStep * config.timeScale,
@@ -409,34 +481,25 @@ export function setupResizeHandler() {
 }
 
 export function injectBlackHole() {
+    if (!renderBuffer) return;
     const count = renderBuffer.length / STRIDE;
-    let newIndex = 0,
-        maxDist = -Infinity;
-    for (let i = 0; i < count; i++) {
-        const idx = i * STRIDE;
-        const x = renderBuffer[idx],
-            y = renderBuffer[idx + 1],
-            z = renderBuffer[idx + 2];
-        const dist = Math.sqrt(x * x + y * y + z * z);
-        if (dist > maxDist) {
-            maxDist = dist;
-            newIndex = i;
-        }
+    if (count < 2) return;
+    let newIndex = 1 + Math.floor(Math.random() * (count - 1));
+    if (count > 2 && newIndex === blackHoleIndex) {
+        newIndex = 1 + (newIndex % (count - 1));
     }
-    pendingInjection = { index: newIndex, mass: config.blackHoleMass };
+    const previousIndex = blackHoleIndex;
+    const previousMass = previousIndex > 0 ? blackHoleOriginalMass : 0;
+    pendingInjection = {
+        index: newIndex,
+        mass: config.blackHoleMass,
+        previousIndex,
+        previousMass,
+    };
 }
 
-export async function resetGalaxy() {
-    resetPending = true;
-    physicsBusy = false;
-    pendingInjection = null;
-    while (physicsBusy) {
-        await new Promise((resolve) => setTimeout(resolve, 1));
-    }
-    await createSimulation(config.particleCount);
-    blackHoleIndex = 0;
-    blackHoleActive = false;
-    resetPending = false;
+export function resetGalaxy(): Promise<void> {
+    return createSimulation(config.particleCount);
 }
 
 export function getSimManager() {

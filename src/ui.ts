@@ -1,8 +1,16 @@
 // src/ui.ts
-import { explanations } from "./explanations";
-import { runMermaidDiagrams } from "./explanations";
+import { buildExplanations, runMermaidDiagrams } from "./explanations";
 
-export function injectExplanations() {
+type Explanations = Awaited<ReturnType<typeof buildExplanations>>;
+let explanationsPromise: Promise<Explanations> | null = null;
+let injected = false;
+
+export async function injectExplanations() {
+    explanationsPromise ??= buildExplanations();
+    const explanations = await explanationsPromise;
+    if (injected) return;
+    injected = true;
+
     const advancedEl = document.getElementById("explanation-advanced");
     const intermediateEl = document.getElementById("explanation-intermediate");
     const middleEl = document.getElementById("explanation-middle");
@@ -30,9 +38,13 @@ export function setupModalAndTabs() {
         tab.addEventListener("click", () => {
             const level = (tab as HTMLElement).dataset.level;
             if (!level) return;
-            tabs.forEach((t) => t.classList.remove("active"));
+            tabs.forEach((t) => {
+                t.classList.remove("active");
+                t.setAttribute("aria-selected", "false");
+            });
             panes.forEach((p) => p.classList.remove("active"));
             tab.classList.add("active");
+            tab.setAttribute("aria-selected", "true");
             const targetPane = document.getElementById(
                 `explanation-${level}`,
             ) as HTMLElement | null;
@@ -49,7 +61,11 @@ export function setupModalAndTabs() {
     const modal = document.getElementById("modal-overlay");
     const btn = document.getElementById("info-button");
     const close = document.getElementById("modal-close");
-    if (btn && modal) btn.addEventListener("click", () => modal.classList.add("active"));
+    if (btn && modal)
+        btn.addEventListener("click", async () => {
+            await injectExplanations();
+            modal.classList.add("active");
+        });
     if (close && modal) close.addEventListener("click", () => modal.classList.remove("active"));
     if (modal) {
         modal.addEventListener("click", (e) => {
@@ -78,43 +94,15 @@ export function showSharedArrayBufferNotice() {
     if (!document.body) return;
     const container = document.createElement("div");
     container.id = "sab-notice";
-    container.setAttribute(
-        "style",
-        [
-            "position: fixed",
-            "bottom: 12px",
-            "right: 12px",
-            "max-width: 320px",
-            "padding: 8px 12px",
-            "background: rgba(20, 20, 30, 0.85)",
-            "color: #ffd9a3",
-            "font: 12px/1.4 ui-monospace, monospace",
-            "border: 1px solid rgba(255, 180, 80, 0.4)",
-            "border-radius: 6px",
-            "z-index: 10000",
-            "box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4)",
-        ].join("; "),
-    );
+    container.className = "notice";
     const text = document.createElement("span");
-    text.innerText =
-        "Cross-origin isolation unavailable - CPU physics running in reduced-performance mode. See README for COOP/COEP header setup.";
-    text.setAttribute("style", "display: block; margin-bottom: 6px");
+    text.textContent =
+        "Cross-origin isolation unavailable. CPU physics is running in reduced-performance mode. See the README for COOP/COEP header setup.";
     container.appendChild(text);
     const dismiss = document.createElement("button");
     dismiss.type = "button";
-    dismiss.innerText = "Dismiss";
-    dismiss.setAttribute(
-        "style",
-        [
-            "background: transparent",
-            "border: 1px solid rgba(255, 180, 80, 0.6)",
-            "color: #ffd9a3",
-            "font: inherit",
-            "padding: 2px 8px",
-            "border-radius: 4px",
-            "cursor: pointer",
-        ].join("; "),
-    );
+    dismiss.className = "notice-dismiss";
+    dismiss.textContent = "Dismiss";
     dismiss.addEventListener("click", function () {
         if (container.parentNode) container.parentNode.removeChild(container);
     });

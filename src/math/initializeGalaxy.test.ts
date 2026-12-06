@@ -28,7 +28,7 @@ function computeCOM(data: Float32Array, count: number) {
         vz: cvz / totalMass,
     };
 }
-describe("initializeGalaxy centre of mass", function () {
+describe("initializeGalaxy center of mass", function () {
     it("zeros COM position and velocity for 1000 particles", function () {
         const data = initializeGalaxy(1000, 100, 12345);
         const com = computeCOM(data, 1000);

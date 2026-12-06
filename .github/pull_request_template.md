@@ -37,8 +37,9 @@ Relates to #(issue number)
 
 Describe how you tested your changes:
 
-- [ ] Verified locally (`npm run dev`)
-- [ ] Production build works (`npm run build`)
+- [ ] Verified locally (`bun run dev`)
+- [ ] Production build works (`bun run build`)
+- [ ] Tests pass (`bun run test`)
 - [ ] Tested CPU fallback path
 - [ ] Tested WebGPU path (if applicable)
 - [ ] Edge cases considered
@@ -61,10 +62,10 @@ Add screenshots, GIFs, or recordings if the PR affects rendering or UI.
 ## Checklist
 
 - [ ] Code builds without errors
-- [ ] No TypeScript errors
-- [ ] Prettier formatting applied
+- [ ] No TypeScript errors (`bunx tsc --noEmit`)
+- [ ] Formatting is clean (`bun run format:check`)
 - [ ] No unnecessary console logs
-- [ ] CPU and GPU results remain consistent
+- [ ] CPU and GPU results agree numerically
 - [ ] Documentation updated (if needed)
 
 ---

@@ -1,7 +1,9 @@
 import { STRIDE } from "../math/PhysicsEngine";
 
-export const YOSHIDA4_D1 = 1.3512071887741473;
-export const YOSHIDA4_D2 = -1.7012416134405736;
+const CBRT2 = Math.cbrt(2);
+
+export const YOSHIDA4_D1 = 1 / (2 - CBRT2);
+export const YOSHIDA4_D2 = -CBRT2 / (2 - CBRT2);
 export const YOSHIDA4_K1 = YOSHIDA4_D1 / 2;
 export const YOSHIDA4_K2 = (YOSHIDA4_D1 + YOSHIDA4_D2) / 2;
 

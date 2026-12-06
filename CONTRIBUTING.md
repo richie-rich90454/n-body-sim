@@ -1,6 +1,6 @@
 # Contributing Guide
 
-Thank you for your interest in contributing to **N-Body Gravitational Dynamics**. This project combines physics, numerical methods, and modern web technologies, so contributions of many kinds are valuable—whether it's fixing bugs, improving performance, enhancing visuals, or refining documentation.
+Thank you for your interest in contributing to **N-Body Gravitational Dynamics**. This project combines physics, numerical methods, and modern web technologies, so contributions of many kinds are valuable - whether it is fixing bugs, improving performance, enhancing visuals, or refining documentation.
 
 ---
 
@@ -20,23 +20,23 @@ Thank you for your interest in contributing to **N-Body Gravitational Dynamics**
 ## Getting Started
 
 1. Fork the repository
-2. Clone your fork:
+2. Clone the repository:
 
     ```bash
-    git clone https://github.com/your-username/nbody-sim.git
-    cd nbody-sim
+    git clone https://github.com/richie-rich90454/n-body-sim.git
+    cd n-body-sim
     ```
 
-3. Install dependencies:
+3. Install dependencies with Bun (recommended):
 
     ```bash
-    npm install
+    bun install
     ```
 
-4. Start development server:
+4. Start the development server:
 
     ```bash
-    npm run dev
+    bun run dev
     ```
 
 ---
@@ -45,15 +45,19 @@ Thank you for your interest in contributing to **N-Body Gravitational Dynamics**
 
 ### Requirements
 
-- Node.js ≥ 18
-- A modern browser (Chrome / Edge / Safari recommended for WebGPU)
+- Node.js 20.19 or newer
+- Bun 1.x (recommended package manager and script runner)
+- A modern browser (Chrome, Edge, or Safari for WebGPU; any current browser for the CPU fallback)
 
 ### Build Commands
 
 ```bash
-npm run dev      # development server (HMR)
-npm run build    # production build
-npm run preview  # preview production build
+bun run dev          # development server (HMR)
+bun run build        # production build
+bun run preview      # preview the production build
+bun run test         # run the Vitest suite
+bun run format       # format the repository with oxfmt
+bun run format:check # verify formatting without writing
 ```
 
 ---
@@ -63,54 +67,56 @@ npm run preview  # preview production build
 This project prioritizes:
 
 - **Physical correctness** over shortcuts
-- **Deterministic behavior** (CPU and GPU paths should match)
+- **Reproducible initialization** (the same seed produces the same initial state)
 - **Performance transparency** (no hidden approximations)
 - **Educational clarity** (clean math, readable structure)
 
 Avoid introducing:
 
-- Approximate solvers (e.g., Barnes–Hut) unless explicitly scoped
+- Approximate solvers (e.g., Barnes-Hut) unless explicitly scoped
 - Hidden state mutations
 - Non-deterministic parallel logic
+
+The CPU and GPU paths implement the same physics, but floating-point summation order differs. They are expected to agree numerically, not bit for bit.
 
 ---
 
 ## Types of Contributions
 
-### 🧠 Physics / Math
+### Physics and Math
 
 - Improve numerical stability
 - Add new integration schemes (must be well-justified)
 - Improve energy conservation
 
-### ⚡ Performance
+### Performance
 
 - Optimize WebGPU shaders
-- Improve memory layout / cache behavior
-- Reduce CPU-GPU sync overhead
+- Improve memory layout and cache behavior
+- Reduce CPU-GPU synchronization overhead
 
-### 🎨 Visuals
+### Visuals
 
 - Shader improvements
 - Post-processing effects
 - Better color mapping or particle rendering
 
-### 🧩 Features
+### Features
 
 - New UI controls
 - Additional diagnostics (e.g., angular momentum)
 - Better educational explanations
 
-### 🐛 Bug Fixes
+### Bug Fixes
 
 - CPU/GPU mismatch issues
 - Race conditions in workers
 - Rendering artifacts
 
-### 📚 Documentation
+### Documentation
 
 - README improvements
-- Better explanations (AP → advanced levels)
+- Better explanations (AP through advanced levels)
 - Code comments
 
 ---
@@ -126,23 +132,23 @@ Avoid introducing:
 
 ### Formatting
 
-- Prettier is enforced:
+`oxfmt` is enforced:
 
-    ```bash
-    npx prettier --write .
-    ```
+```bash
+bun run format
+```
 
 ### Naming
 
 - Use descriptive names:
-    - `computeAcceleration` ✅
-    - `doStuff` ❌
+    - `computeAcceleration`
+    - `doStuff` (avoid)
 
 ### Structure
 
-- `simulation/` → physics + execution
-- `visuals/` → rendering only
-- `math/` → reusable math/initialization logic
+- `simulation/` - physics and execution
+- `visuals/` - rendering only
+- `math/` - reusable math and initialization logic
 
 ---
 
@@ -163,12 +169,13 @@ type(scope): short description
 
 ### Types
 
-- `feat` – new feature
-- `fix` – bug fix
-- `perf` – performance improvement
-- `docs` – documentation
-- `refactor` – code restructuring
-- `chore` – tooling / config
+- `feat` - new feature
+- `fix` - bug fix
+- `perf` - performance improvement
+- `docs` - documentation
+- `refactor` - code restructuring
+- `test` - tests
+- `chore` - tooling and configuration
 
 ---
 
@@ -183,10 +190,11 @@ type(scope): short description
 2. Make your changes
 
 3. Ensure:
-    - Code builds successfully
-    - No TypeScript errors
-    - Formatting is clean
-    - CPU and GPU paths behave consistently
+    - The production build succeeds (`bun run build`)
+    - TypeScript reports no errors (`bunx tsc --noEmit`)
+    - Tests pass (`bun run test`)
+    - Formatting is clean (`bun run format:check`)
+    - The CPU and GPU paths agree numerically
 
 4. Commit and push:
 
@@ -195,7 +203,7 @@ type(scope): short description
     ```
 
 5. Open a Pull Request with:
-    - Clear description
+    - A clear description
     - Screenshots (if visual changes)
     - Performance notes (if applicable)
 
@@ -205,10 +213,10 @@ type(scope): short description
 
 Your PR will be evaluated based on:
 
-- Correctness (physics + logic)
+- Correctness (physics and logic)
 - Performance impact
 - Code clarity
-- Consistency with project architecture
+- Consistency with the project architecture
 
 ---
 
@@ -216,17 +224,17 @@ Your PR will be evaluated based on:
 
 When opening an issue, include:
 
-- Clear description
+- A clear description
 - Steps to reproduce
-- Expected vs actual behavior
-- Browser + OS
+- Expected versus actual behavior
+- Browser and OS
 - Screenshots or logs if relevant
 
 ---
 
 ## Additional Notes
 
-- Keep PRs focused—avoid mixing unrelated changes
+- Keep PRs focused - avoid mixing unrelated changes
 - Large features should be discussed in an issue first
 - Respect the existing architecture unless proposing a justified redesign
 

@@ -6,6 +6,10 @@ import {
     applyFirstHalfKickAndDrift,
     applySecondHalfKick,
     applyYoshida4KickDrift,
+    YOSHIDA4_D1,
+    YOSHIDA4_D2,
+    YOSHIDA4_K1,
+    YOSHIDA4_K2,
 } from "./leapfrog";
 function makeCircularOrbit(G: number, M: number, m: number, r: number): Float32Array {
     const v = Math.sqrt((G * M) / r);
@@ -16,6 +20,12 @@ function makeCircularOrbit(G: number, M: number, m: number, r: number): Float32A
     data[13] = m;
     return data;
 }
+describe("Yoshida-4 composition coefficients", function () {
+    it("advances exactly one full time step after all stages", function () {
+        expect(2 * YOSHIDA4_D1 + YOSHIDA4_D2).toBeCloseTo(1, 12);
+        expect(2 * YOSHIDA4_K1 + 2 * YOSHIDA4_K2).toBeCloseTo(1, 12);
+    });
+});
 describe("leapfrog energy preservation over 1000 steps", function () {
     it("drifts less than 1 percent for a circular 2-body orbit", function () {
         const G = 1;
