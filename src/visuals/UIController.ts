@@ -24,8 +24,9 @@ export class UIController {
 
     constructor(config: SimConfig) {
         this.config = config;
-        this.gui = new GUI({ title: "N-Body Dynamics Engine" });
+        this.gui = new GUI({ title: "N-body dynamics" });
         this.gui.domElement.style.marginTop = "10px";
+        this.gui.domElement.style.marginRight = "16px";
         this.setupPhysicsFolder();
         this.setupCalculusFolder();
         this.setupVisualsFolder();
@@ -41,7 +42,7 @@ export class UIController {
         const phys = this.gui.addFolder("AP Physics C: Mechanics");
         const gCtrl = phys
             .add(this.config, "gravitationalConstant", 1.0, 4.0, 0.01)
-            .name("G Constant");
+            .name("G constant");
         gCtrl.listen();
         this.addTooltip(gCtrl, "Scales the overall strength of gravity (default 2.0)");
         const epsCtrl = phys
@@ -54,21 +55,21 @@ export class UIController {
         );
         const massCtrl = phys
             .add(this.config, "blackHoleMass", 5000, 500000, 1000)
-            .name("Singular Mass");
+            .name("Singular mass");
         this.addTooltip(massCtrl, "Mass to assign to the injected black hole (default 150000)");
-        const injectCtrl = phys.add(this.config, "injectBlackHole").name("Inject Black Hole");
+        const injectCtrl = phys.add(this.config, "injectBlackHole").name("Inject black hole");
         this.addTooltip(
             injectCtrl,
             "Inject a supermassive black hole at a random particle in the disk",
         );
-        const resetCtrl = phys.add(this.config, "resetGalaxy").name("Reset Galaxy");
+        const resetCtrl = phys.add(this.config, "resetGalaxy").name("Reset galaxy");
         this.addTooltip(resetCtrl, "Restart the simulation with the current particle count");
         phys.open();
     }
 
     private setupCalculusFolder() {
         const calc = this.gui.addFolder("AP Calculus BC: Integration");
-        const dtCtrl = calc.add(this.config, "timeStep", 0.005, 0.05, 0.001).name("Dt (Time Step)");
+        const dtCtrl = calc.add(this.config, "timeStep", 0.005, 0.05, 0.001).name("Time step (dt)");
         dtCtrl.listen();
         this.addTooltip(
             dtCtrl,
@@ -93,30 +94,30 @@ export class UIController {
 
     private setupVisualsFolder() {
         const vis = this.gui.addFolder("Rendering");
-        const tsCtrl = vis.add(this.config, "timeScale", 0.1, 3.0, 0.1).name("Time Scale");
+        const tsCtrl = vis.add(this.config, "timeScale", 0.1, 3.0, 0.1).name("Time scale");
         this.addTooltip(
             tsCtrl,
             "Multiplier for simulation speed relative to real-time (default 1.0)",
         );
-        const psCtrl = vis.add(this.config, "particleSize", 2.0, 6.0, 0.1).name("Point Size");
+        const psCtrl = vis.add(this.config, "particleSize", 2.0, 6.0, 0.1).name("Point size");
         this.addTooltip(
             psCtrl,
             "Base size of star points, scaled with camera distance (default 4.0)",
         );
         const bloomCtrl = vis
             .add(this.config, "bloomIntensity", 0.0, 3.0, 0.1)
-            .name("Bloom Intensity");
+            .name("Bloom intensity");
         this.addTooltip(
             bloomCtrl,
-            "Strength of the neon glow effect; automatically reduced when zoomed out (default 1.5)",
+            "Strength of the bloom effect; automatically reduced when zoomed out (default 1.5)",
         );
-        const pauseCtrl = vis.add(this.config, "isPaused").name("Pause Simulation");
+        const pauseCtrl = vis.add(this.config, "isPaused").name("Pause simulation");
         this.addTooltip(pauseCtrl, "Pause or resume the physics and rendering");
     }
 
     private setupCameraFolder() {
         const cam = this.gui.addFolder("Camera");
-        const arCtrl = cam.add(this.config, "autoRotate").name("Auto Rotate");
+        const arCtrl = cam.add(this.config, "autoRotate").name("Auto rotate");
         this.addTooltip(arCtrl, "Automatically rotate the camera around the galaxy");
         cam.open();
     }
@@ -125,7 +126,7 @@ export class UIController {
         const sim = this.gui.addFolder("Simulation");
         const countCtrl = sim
             .add(this.config, "particleCount", 1000, 20000, 500)
-            .name("Particle Count")
+            .name("Particle count")
             .onFinishChange(() => this.config.resetGalaxy());
         this.addTooltip(
             countCtrl,
@@ -133,7 +134,7 @@ export class UIController {
         );
         const seedCtrl = sim
             .add(this.config, "seed", 1, 99999, 1)
-            .name("Random Seed")
+            .name("Random seed")
             .onFinishChange(() => this.config.resetGalaxy());
         this.addTooltip(
             seedCtrl,
