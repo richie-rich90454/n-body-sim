@@ -1,4 +1,10 @@
-# N-Body Gravitational Dynamics
+# N-body gravitational dynamics
+
+[![Live demo](https://img.shields.io/badge/live-demo-8ab4d8?style=flat-square)](https://richie-rich90454.github.io/n-body-sim/) [![Deploy](https://github.com/richie-rich90454/n-body-sim/actions/workflows/deploy.yml/badge.svg)](https://github.com/richie-rich90454/n-body-sim/actions/workflows/deploy.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-8a8a8a?style=flat-square)](LICENSE) [![TypeScript](https://img.shields.io/badge/TypeScript-7.0-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/) [![WebGPU](https://img.shields.io/badge/WebGPU-WGSL-4a4a4a?style=flat-square)](https://www.w3.org/TR/webgpu/) [![Star this repo](https://img.shields.io/badge/star-this%20repo-8ab4d8?style=flat-square&logo=github)](https://github.com/richie-rich90454/n-body-sim)
+
+**Live demo:** [richie-rich90454.github.io/n-body-sim](https://richie-rich90454.github.io/n-body-sim/)
+
+![N-body galaxy simulation with a bright nucleus and spiral disk](public/og-image.png)
 
 A high-performance N-body particle simulation written in TypeScript. It uses **WebGPU compute shaders** for the primary physics path and falls back to a **multi-threaded CPU engine** built on Web Workers and `SharedArrayBuffer`. The project doubles as an educational resource for advanced placement physics and calculus, a hardware benchmark, and a demonstration of general-purpose GPU computing in the browser.
 
@@ -6,6 +12,7 @@ A high-performance N-body particle simulation written in TypeScript. It uses **W
 
 ## Table of Contents
 
+- [Who it is for](#who-it-is-for)
 - [Architecture Overview](#architecture-overview)
 - [Features](#features)
 - [Physics and Numerical Methods](#physics-and-numerical-methods)
@@ -23,7 +30,16 @@ A high-performance N-body particle simulation written in TypeScript. It uses **W
 - [Benchmark Mode](#benchmark-mode)
 - [Cross-Origin Isolation (COOP/COEP)](#cross-origin-isolation-coopcoep)
 - [Technology Stack](#technology-stack)
+- [Support](#support)
 - [License](#license)
+
+---
+
+## Who it is for
+
+- Students and teachers in AP Physics C, AP Physics 1, and Calculus BC/AB who want to see the equations drive a live system.
+- Graphics and systems engineers comparing a WebGPU compute path with a multi-threaded CPU fallback.
+- Anyone benchmarking exact N-body force summation from 1,000 to 20,000 particles.
 
 ---
 
@@ -64,8 +80,8 @@ In the **GPU path**, the entire integration - force evaluation, half-kick, drift
 ## Features
 
 - **Exact $\mathcal{O}(N^2)$ direct gravitational force summation** - no tree-code approximations.
-- **WebGPU acceleration** - custom WGSL compute shaders evaluate forces and run the full integration on the GPU. Each integration stage is encoded into a command buffer and submitted in sequence.
-- **CPU fallback** - a pool of Web Workers computes forces. When the page is cross-origin isolated, all workers read the same `SharedArrayBuffer` without copying; otherwise each message carries a snapshot of the current state.
+- **WebGPU acceleration** - custom WGSL compute shaders evaluate forces and run the full integration on the GPU. The force, kick, drift, and final kick stages are dispatched in order inside one compute pass.
+- **CPU fallback** - a pool of Web Workers computes forces. When the page is cross-origin isolated, all workers read the same `SharedArrayBuffer` without copying; otherwise each message carries a snapshot of the current state. Workers return packed acceleration slices and recycle each transferred buffer between phases.
 - **Symplectic integrators** - second-order leapfrog (Störmer-Verlet) by default, with an optional fourth-order Yoshida composition.
 - **Real-time 3D visualization** - Three.js point sprites with diffraction spikes, `UnrealBloomPass` bloom, and a procedurally generated accretion-disk sprite for the black hole.
 - **Rotation curve graph** - a canvas overlay showing binned tangential velocity versus galactocentric radius.
@@ -167,7 +183,7 @@ sequenceDiagram
 - The acceleration shader stages 256-particle tiles through workgroup memory to reduce global memory traffic.
 - The uniform buffer carries $G$, $\varepsilon^2$, $\delta t$, and $\delta t/2$; particle data lives in storage buffers.
 - Two leapfrog shaders perform the half-kick plus drift and the second half-kick, reading one state buffer and writing another.
-- Each stage is submitted as its own command buffer. The final state is copied to a staging buffer and read back asynchronously. Double-buffered staging avoids overlapping `mapAsync` calls.
+- Each stage is dispatched in order inside one compute pass; WebGPU inserts implicit memory barriers between dispatches. The final state is copied to a staging buffer and read back asynchronously. Double-buffered staging avoids overlapping `mapAsync` calls.
 
 ### CPU Fallback
 
@@ -183,32 +199,32 @@ sequenceDiagram
 
     Main->>SAB: Allocate and write initial particle data (x, v, m)
     loop for each substep
-        Main->>W1: postMessage({startIdx, endIdx, count, G, softeningSq})
-        Main->>W2: postMessage({startIdx, endIdx, count, G, softeningSq})
-        Main->>Wn: postMessage({startIdx, endIdx, count, G, softeningSq})
+        Main->>W1: dispatch force chunk
+        Main->>W2: dispatch force chunk
+        Main->>Wn: dispatch force chunk
         W1->>SAB: Read all particle data (read-only)
         W2->>SAB: Read all particle data (read-only)
         Wn->>SAB: Read all particle data (read-only)
-        W1-->>Main: postMessage(accel slice) [transferable]
-        W2-->>Main: postMessage(accel slice) [transferable]
-        Wn-->>Main: postMessage(accel slice) [transferable]
+        W1-->>Main: packed acceleration
+        W2-->>Main: packed acceleration
+        Wn-->>Main: packed acceleration
         Main->>SAB: Apply first half-kick and drift (CPU, leapfrog.ts)
-        Main->>W1: postMessage({startIdx, endIdx, count, G, softeningSq})
-        Main->>W2: postMessage({startIdx, endIdx, count, G, softeningSq})
-        Main->>Wn: postMessage({startIdx, endIdx, count, G, softeningSq})
+        Main->>W1: dispatch force chunk
+        Main->>W2: dispatch force chunk
+        Main->>Wn: dispatch force chunk
         W1->>SAB: Read updated particle data
         W2->>SAB: Read updated particle data
         Wn->>SAB: Read updated particle data
-        W1-->>Main: postMessage(accel slice) [transferable]
-        W2-->>Main: postMessage(accel slice) [transferable]
-        Wn-->>Main: postMessage(accel slice) [transferable]
+        W1-->>Main: packed acceleration
+        W2-->>Main: packed acceleration
+        Wn-->>Main: packed acceleration
         Main->>SAB: Apply second half-kick (CPU)
     end
     Main->>Main: ParticleSystem.update()
 ```
 
 - When cross-origin isolation is available, a single `SharedArrayBuffer` holds positions, velocities, and masses for all particles.
-- Workers receive the index range they own and return transferable acceleration slices.
+- Workers receive the index range they own and return transferable, packed acceleration slices; the manager recycles each buffer between phases.
 - The manager waits for every worker before applying each kick, so all workers read the same coordinate snapshot for each force evaluation.
 - Without isolation, worker messages carry a copy of the particle array instead of sharing memory.
 
@@ -220,19 +236,19 @@ Both paths implement the same physics, but floating-point summation order and sh
 
 | Parameter | Range | Default | Description |
 | :-- | :-- | :-- | :-- |
-| **G Constant** | 1.0 - 4.0 | 2.0 | Scales gravitational interaction strength. |
+| **G constant** | 1.0 - 4.0 | 2.0 | Scales gravitational interaction strength. |
 | **Softening $\varepsilon$** | 1.0 - 50.0 | 10.0 | Smoothing length added to the squared distance. |
-| **Singular Mass** | 5,000 - 500,000 | 150,000 | Mass assigned to the injected black hole. |
-| **Time Step $\Delta t$** | 0.005 - 0.05 | 0.016 | Base integration step; smaller values reduce truncation error. |
+| **Singular mass** | 5,000 - 500,000 | 150,000 | Mass assigned to the injected black hole. |
+| **Time step $\Delta t$** | 0.005 - 0.05 | 0.016 | Base integration step; smaller values reduce truncation error. |
 | **Sub-steps per frame** | 1 - 5 | 2 | Integration substeps per rendered frame. |
 | **Integrator** | `leapfrog`, `yoshida4` | `leapfrog` | Second-order or fourth-order symplectic scheme. |
-| **Time Scale** | 0.1 - 3.0 | 1.0 | Multiplier for simulation speed. |
-| **Point Size** | 2.0 - 6.0 | 4.0 | Rendered star radius, scaled by depth in the vertex shader. |
-| **Bloom Intensity** | 0.0 - 3.0 | 1.5 | Strength of `UnrealBloomPass`; reduced automatically when zoomed out. |
-| **Auto Rotate** | Boolean | true | Rotates the camera around the galaxy. |
-| **Particle Count** | 1,000 - 20,000 | 6,000 | Number of simulated bodies; resets the simulation when released. |
-| **Random Seed** | 1 - 99,999 | 12,345 | Seed for galaxy initialization; resets the simulation when released. |
-| **Pause Simulation** | Boolean | false | Freezes physics updates while leaving camera controls active. |
+| **Time scale** | 0.1 - 3.0 | 1.0 | Multiplier for simulation speed. |
+| **Point size** | 2.0 - 6.0 | 4.0 | Rendered star radius, scaled by depth in the vertex shader. |
+| **Bloom intensity** | 0.0 - 3.0 | 1.5 | Strength of `UnrealBloomPass`; reduced automatically when zoomed out. |
+| **Auto rotate** | Boolean | true | Rotates the camera around the galaxy. |
+| **Particle count** | 1,000 - 20,000 | 6,000 | Number of simulated bodies; resets the simulation when released. |
+| **Random seed** | 1 - 99,999 | 12,345 | Seed for galaxy initialization; resets the simulation when released. |
+| **Pause simulation** | Boolean | false | Freezes physics updates while leaving camera controls active. |
 
 ---
 
@@ -287,9 +303,11 @@ src/
 
 **Requirements:** Node.js 20.19 or newer, Bun 1.x (recommended), and a modern browser. WebGPU acceleration requires a browser with WebGPU enabled; other browsers use the CPU engine automatically.
 
+Try the hosted build at [richie-rich90454.github.io/n-body-sim](https://richie-rich90454.github.io/n-body-sim/), or run it locally:
+
 ```bash
-git clone https://github.com/richie-rich90454/nbody-sim.git
-cd nbody-sim
+git clone https://github.com/richie-rich90454/n-body-sim.git
+cd n-body-sim
 bun install
 bun run dev       # development server with HMR
 bun run build     # production build into dist/
@@ -395,6 +413,14 @@ GitHub Pages does not support custom HTTP headers, so a `github.io` deployment c
 | Code Formatting     | oxfmt 0.81                                          |
 | Testing             | Vitest 5.1                                          |
 | Type Packages       | `@webgpu/types`, `@types/three`, `@types/chroma-js` |
+
+---
+
+## Support
+
+If this simulation is useful for a class, a benchmark, or a paper, star the repository so other people can find it. Bug reports and pull requests are welcome.
+
+[Star this repository](https://github.com/richie-rich90454/n-body-sim) · [Report an issue](https://github.com/richie-rich90454/n-body-sim/issues)
 
 ---
 
