@@ -12,6 +12,7 @@ async function getMermaid(): Promise<typeof import("mermaid")> {
         mermaidModule.default.initialize({
             startOnLoad: false,
             theme: "dark",
+            layout: "dagre",
             fontFamily: SYSTEM_FONT,
             themeVariables: {
                 background: "#1f1f1f",
