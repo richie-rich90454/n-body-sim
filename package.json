@@ -26,6 +26,14 @@
     ],
     "author": "richie-rich90454",
     "license": "MIT",
+    "homepage": "https://richie-rich90454.github.io/n-body-sim/",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/richie-rich90454/n-body-sim.git"
+    },
+    "bugs": {
+        "url": "https://github.com/richie-rich90454/n-body-sim/issues"
+    },
     "type": "module",
     "engines": {
         "node": ">=20.19"
