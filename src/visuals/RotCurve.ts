@@ -12,11 +12,11 @@ export class RotCurve {
         this.canvas.width = this.width;
         this.canvas.height = this.height;
         this.canvas.style.position = "absolute";
-        this.canvas.style.bottom = "60px";
-        this.canvas.style.left = "20px";
-        this.canvas.style.background = "rgba(10,20,30,0.6)";
-        this.canvas.style.border = "1px solid rgba(100,180,255,0.3)";
-        this.canvas.style.borderRadius = "4px";
+        this.canvas.style.bottom = "14px";
+        this.canvas.style.left = "16px";
+        this.canvas.style.background = "rgba(31, 31, 31, 0.85)";
+        this.canvas.style.border = "1px solid #343434";
+        this.canvas.style.borderRadius = "3px";
         this.canvas.style.pointerEvents = "none";
         document.body.appendChild(this.canvas);
         this.ctx = this.canvas.getContext("2d")!;
@@ -60,7 +60,7 @@ export class RotCurve {
 
         const ctx = this.ctx;
         ctx.clearRect(0, 0, this.width, this.height);
-        ctx.strokeStyle = "rgba(180,220,255,0.8)";
+        ctx.strokeStyle = "#4a4a4a";
         ctx.beginPath();
         ctx.moveTo(10, this.height - 10);
         ctx.lineTo(this.width - 10, this.height - 10);
@@ -79,7 +79,7 @@ export class RotCurve {
 
         const graphH = this.height - 20;
         const graphW = this.width - 20;
-        ctx.fillStyle = "rgba(140,200,255,0.7)";
+        ctx.fillStyle = "#8ab4d8";
         for (let i = 0; i < bins; i++) {
             if (countV[i] === 0) continue;
             const avg = sumV[i] / countV[i];
@@ -88,8 +88,8 @@ export class RotCurve {
             ctx.fillRect(x - 1, y - 1, 2, 2);
         }
 
-        ctx.fillStyle = "rgba(180,220,255,0.9)";
-        ctx.font = "8px monospace";
+        ctx.fillStyle = "#a0a0a0";
+        ctx.font = "10px ui-monospace, monospace";
         ctx.fillText("v", 12, 15);
         ctx.fillText("R", this.width - 12, this.height - 12);
     }
