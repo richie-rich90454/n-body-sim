@@ -1,5 +1,4 @@
 // src/explanations.ts
-import "katex/dist/katex.min.css";
 import pkg from "../package.json";
 
 let mermaidModule: typeof import("mermaid") | null = null;
@@ -47,7 +46,9 @@ export async function runMermaidDiagrams(nodes: HTMLElement[]): Promise<void> {
 let katexPromise: Promise<typeof import("katex")> | null = null;
 
 function loadKatex(): Promise<typeof import("katex")> {
-    katexPromise ??= import("katex");
+    katexPromise ??= Promise.all([import("katex"), import("katex/dist/katex.min.css")]).then(
+        ([katex]) => katex,
+    );
     return katexPromise;
 }
 
