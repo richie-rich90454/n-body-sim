@@ -20,10 +20,10 @@ Thank you for your interest in contributing to **N-Body Gravitational Dynamics**
 ## Getting Started
 
 1. Fork the repository
-2. Clone your fork:
+2. Clone the repository:
 
     ```bash
-    git clone https://github.com/your-username/n-body-sim.git
+    git clone https://github.com/richie-rich90454/n-body-sim.git
     cd n-body-sim
     ```
 
