@@ -1,4 +1,4 @@
-// Mermaid registers ELK as an optional layout, but every bundled diagram uses dagre.
+// Mermaid registers ELK as an optional layout; the bundle pins the dagre layout.
 // Stubbing the 1.6 MB engine keeps it out of the build; restore the real package to use flowchart-elk.
 export default class ELK {
     constructor() {
