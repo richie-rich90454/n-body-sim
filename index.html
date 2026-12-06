@@ -4,34 +4,137 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta name="color-scheme" content="dark" />
+        <meta name="theme-color" content="#1f1f1f" />
 
-        <title>N-body gravitational dynamics</title>
+        <title>N-body gravitational dynamics - WebGPU galaxy simulation</title>
         <meta
             name="description"
-            content="A high-performance N-body gravitational simulation built with pure TypeScript and Web Workers. Demonstrates Newtonian mechanics, numerical integration, and parallel computing. Ideal for AP Physics, Calculus, and CPU benchmarking."
+            content="Interactive N-body gravity simulation in the browser. WebGPU and Web Workers integrate up to 20,000 particles, with AP Physics, calculus, and technical explanations."
         />
         <meta
             name="keywords"
-            content="N-body, gravity, simulation, TypeScript, Web Workers, Leapfrog, Three.js, AP Physics, Calculus, benchmark"
+            content="N-body simulation, galaxy simulation, gravity simulation, WebGPU, WGSL, TypeScript, Three.js, Web Workers, SharedArrayBuffer, leapfrog integrator, Yoshida integrator, physics simulation, AP Physics, calculus, numerical integration, benchmark"
         />
         <meta name="author" content="Richard's Blogs" />
-        <meta name="robots" content="index, follow" />
+        <meta name="robots" content="index, follow, max-image-preview:large" />
+        <link rel="canonical" href="https://richie-rich90454.github.io/n-body-sim/" />
 
-        <meta property="og:title" content="N-body gravitational dynamics" />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="N-body gravitational dynamics" />
+        <meta property="og:locale" content="en_US" />
+        <meta
+            property="og:title"
+            content="N-body gravitational dynamics - WebGPU galaxy simulation"
+        />
         <meta
             property="og:description"
-            content="Interactive multi-threaded N-body simulation demonstrating Newtonian gravity and numerical integration."
+            content="Interactive N-body gravity simulation in the browser. WebGPU and Web Workers integrate up to 20,000 particles, with AP Physics, calculus, and technical explanations."
         />
-        <meta property="og:type" content="website" />
-        <meta property="og:image" content="/favicon.png" />
+        <meta property="og:url" content="https://richie-rich90454.github.io/n-body-sim/" />
+        <meta
+            property="og:image"
+            content="https://richie-rich90454.github.io/n-body-sim/og-image.png"
+        />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta
+            property="og:image:alt"
+            content="N-body galaxy simulation with a bright nucleus and spiral disk"
+        />
 
-        <link rel="shortcut icon" href="/favicon.png" type="image/x-icon" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta
+            name="twitter:title"
+            content="N-body gravitational dynamics - WebGPU galaxy simulation"
+        />
+        <meta
+            name="twitter:description"
+            content="Interactive N-body gravity simulation in the browser. WebGPU and Web Workers integrate up to 20,000 particles, with AP Physics, calculus, and technical explanations."
+        />
+        <meta
+            name="twitter:image"
+            content="https://richie-rich90454.github.io/n-body-sim/og-image.png"
+        />
+
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+        <link rel="icon" href="/icons/icon-32.png" type="image/png" sizes="32x32" />
+        <link rel="icon" href="/icons/icon-16.png" type="image/png" sizes="16x16" />
+        <link rel="apple-touch-icon" href="/icons/icon-180.png" sizes="180x180" />
+        <link rel="manifest" href="/site.webmanifest" />
         <link rel="stylesheet" href="/src/style.css" />
+
+        <noscript>
+            <style>
+                #app-header,
+                #stats {
+                    display: none;
+                }
+            </style>
+        </noscript>
+
+        <script type="application/ld+json">
+            {
+                "@context": "https://schema.org",
+                "@graph": [
+                    {
+                        "@type": "WebApplication",
+                        "@id": "https://richie-rich90454.github.io/n-body-sim/#app",
+                        "name": "N-body gravitational dynamics",
+                        "url": "https://richie-rich90454.github.io/n-body-sim/",
+                        "description": "Interactive N-body gravity simulation in the browser. WebGPU and Web Workers integrate up to 20,000 particles, with AP Physics, calculus, and technical explanations.",
+                        "applicationCategory": "EducationalApplication",
+                        "operatingSystem": "Any",
+                        "browserRequirements": "WebGPU is optional; the CPU fallback uses Web Workers.",
+                        "isAccessibleForFree": true,
+                        "offers": {
+                            "@type": "Offer",
+                            "price": "0",
+                            "priceCurrency": "USD"
+                        },
+                        "author": {
+                            "@type": "Person",
+                            "name": "Richard",
+                            "url": "https://github.com/richie-rich90454"
+                        },
+                        "license": "https://opensource.org/license/mit",
+                        "softwareVersion": "4.0.0",
+                        "programmingLanguage": "TypeScript",
+                        "screenshot": "https://richie-rich90454.github.io/n-body-sim/og-image.png",
+                        "keywords": "N-body simulation, gravity simulation, WebGPU, WGSL, TypeScript, physics, galaxy, Web Workers"
+                    },
+                    {
+                        "@type": "LearningResource",
+                        "@id": "https://richie-rich90454.github.io/n-body-sim/#learn",
+                        "name": "N-body gravitational dynamics: interactive physics and calculus",
+                        "url": "https://richie-rich90454.github.io/n-body-sim/",
+                        "description": "Interactive explanations of Newtonian gravity, symplectic integration, softening, energy drift, and parallel computing for AP Physics and calculus.",
+                        "learningResourceType": "Interactive simulation",
+                        "educationalLevel": "High school, undergraduate",
+                        "about": [
+                            "Newtonian gravity",
+                            "Numerical integration",
+                            "WebGPU",
+                            "Galaxy dynamics"
+                        ],
+                        "isAccessibleForFree": true,
+                        "inLanguage": "en",
+                        "isPartOf": {
+                            "@id": "https://richie-rich90454.github.io/n-body-sim/#app"
+                        }
+                    }
+                ]
+            }
+        </script>
     </head>
 
     <body>
         <header id="app-header">
-            <div id="info">N-body gravitational dynamics</div>
+            <div id="brand">
+                <h1 id="info">N-body gravitational dynamics</h1>
+                <p id="tagline">WebGPU galaxy simulation</p>
+            </div>
             <button id="info-button" type="button" aria-label="Open information panel">
                 About
             </button>
@@ -108,6 +211,37 @@
                 </div>
             </div>
         </div>
+
+        <noscript>
+            <section id="no-script">
+                <h2>N-body gravitational dynamics</h2>
+                <p>
+                    An interactive galaxy simulation that integrates Newtonian gravity for up to
+                    20,000 particles in the browser. The primary path uses WebGPU compute shaders; a
+                    multi-threaded Web Worker engine is the fallback. Leapfrog and Yoshida
+                    integrators, force softening, energy-drift monitoring, and a live rotation curve
+                    are included.
+                </p>
+                <p>
+                    The interface provides AP Physics C, AP Physics 1, Calculus BC/AB, middle
+                    school, elementary school, and technical explanations of the physics, numerics,
+                    and rendering pipeline.
+                </p>
+                <ul>
+                    <li>Exact O(N&sup2;) gravitational force summation</li>
+                    <li>WebGPU compute shaders with a CPU fallback</li>
+                    <li>Deterministic galaxy initialization</li>
+                    <li>Real-time Three.js visualization and bloom</li>
+                    <li>KaTeX equations and Mermaid architecture diagrams</li>
+                </ul>
+                <p>
+                    <a href="https://github.com/richie-rich90454/n-body-sim">
+                        View the source and documentation on GitHub
+                    </a>
+                    .
+                </p>
+            </section>
+        </noscript>
 
         <script type="module" src="/src/script.ts"></script>
     </body>
