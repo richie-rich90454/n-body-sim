@@ -9,7 +9,7 @@
     --text: #e6e6e6;
     --body: #c8c8c8;
     --text-dim: #a0a0a0;
-    --text-faint: #737373;
+    --text-faint: #8a8a8a;
     --accent: #8ab4d8;
     --ui-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --mono-font: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
@@ -45,9 +45,24 @@ canvas {
 }
 
 #info {
-    color: var(--text-dim);
+    margin: 0;
+    color: var(--text);
     font-size: 12px;
+    font-weight: 600;
+    line-height: 1.25;
     pointer-events: none;
+}
+
+#brand {
+    pointer-events: none;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+#tagline {
+    margin: 1px 0 0;
+    color: var(--text-faint);
+    font-size: 11px;
+    line-height: 1.25;
 }
 
 #info-button {
@@ -337,6 +352,47 @@ canvas {
     color: var(--text);
 }
 
+#no-script {
+    position: fixed;
+    inset: 0;
+    overflow-y: auto;
+    padding: 48px 24px;
+    background: var(--bg);
+}
+
+#no-script > * {
+    max-width: 640px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+#no-script h2 {
+    margin: 0 0 12px;
+    color: var(--text);
+    font-size: 20px;
+    font-weight: 600;
+}
+
+#no-script p,
+#no-script li {
+    color: var(--body);
+    font-size: 14px;
+    line-height: 1.65;
+}
+
+#no-script p {
+    margin: 10px 0;
+}
+
+#no-script ul {
+    margin: 10px 0;
+    padding-left: 20px;
+}
+
+#no-script a {
+    color: var(--accent);
+}
+
 #info-button:focus-visible,
 #modal-close:focus-visible,
 .tab-btn:focus-visible,
@@ -364,7 +420,7 @@ canvas {
 }
 
 @media (max-width: 720px) {
-    #info {
+    #brand {
         display: none;
     }
 
