@@ -23,8 +23,8 @@ Thank you for your interest in contributing to **N-Body Gravitational Dynamics**
 2. Clone your fork:
 
     ```bash
-    git clone https://github.com/your-username/nbody-sim.git
-    cd nbody-sim
+    git clone https://github.com/your-username/n-body-sim.git
+    cd n-body-sim
     ```
 
 3. Install dependencies with Bun (recommended):
